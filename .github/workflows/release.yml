@@ -69,7 +69,11 @@ jobs:
             exit 0
           fi
           gh release download "$TAG" -R Max-Haswell/Industrial-Craft-2 -p 'Industrial.Craft.2-*-api.jar' -D libs/ || true
-          ls -la libs/ | grep -i 'Industrial.Craft.2' || echo "API-артефакт форка не скачан"
+          if ls libs/Industrial.Craft.2-*-api.jar >/dev/null 2>&1; then
+            echo "API форка IC2: $(ls libs/Industrial.Craft.2-*-api.jar) (релиз $TAG)"
+          else
+            echo "::warning::API-артефакт форка IC2 ($TAG) не скачан — сборка на старом industrialcraft-2 из libs/"
+          fi
 
       - name: Релизная сборка
         run: |
