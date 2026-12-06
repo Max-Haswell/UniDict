@@ -61,8 +61,8 @@
 
 | Вариант | Плюсы | Минусы | Вердикт |
 |---|---|---|---|
-| A. Подключить WanionLib 1.7.10 | меньше кода у нас, «как у автора» | лишняя жёсткая зависимость у мода, который сейчас самодостаточен; всё равно нужны локальные `RecipeAttributes`/`IRecipeResearcher`; риск конфликта классов при наличии WanionLib в сборке | не рекомендуется |
-| B. **Оставить локальные классы и выровнять их API** под 1.12.2-код | сохраняем самодостаточность; правки небольшие (~0,5–1 день); нет риска дублирования пакетов | код интеграций придётся писать против локальных классов (импорты) | **рекомендуется** |
+| A. Подключить WanionLib (`1.7.10-1.8` апстрим или **`1.11.0-GTNH`** — есть в целевой сборке, см. §12) | меньше кода у нас, «как у автора»; формат `MetaItem` совпадает с нашим | жёсткая зависимость; всё равно нужны локальные `RecipeAttributes`/`IRecipeResearcher` | **рекомендуется для сборок с WanionLib** |
+| B. Оставить локальные классы и выровнять их API под 1.12.2-код | сохраняем самодостаточность; правки небольшие (~0,5–1 день) | код интеграций придётся писать против локальных классов (импорты) | запасной вариант, если WanionLib не гарантирован |
 
 ### 2.2. Состав пакетов
 
@@ -312,7 +312,7 @@
 | 10 | Mekanism/IC2C ресёрчеры | средняя | 2–3 д | Mekanism — да, IC2C — переписать под 1.7.10 API |
 | 11 | NEI-скрытие по новым правилам | средняя | 1–1,5 д | да (через NEI, не JEI) |
 | 12 | ModConfig-модуль | средняя | 1,5–2 д | частично (другие имена полей) |
-| 13 | CraftTweaker-API | средняя | 3–5 д | только через MineTweaker3, риск высокий |
+| 13 | CraftTweaker-API | средняя | 3–4 д | да: CraftTweaker 3.5.0-GTNH есть в сборке (§12.2) |
 | 14 | 16 новых интеграций | средняя (зависит от сборки) | 0,5–2 д каждая | 6–8 реально, 8 — N/A |
 | 15 | API v3 | средне-высокая | 1–1,5 д | да |
 | 16 | `matchModVersions` как в 3.0.10 | низкая | 0,1 д | да |
@@ -456,7 +456,7 @@
 
 **8b. JEI (N/A).** JEI для 1.7.10 не существует (начинается с 1.8.9). Плагин и `@JEIPlugin` не переносятся. Если целевая сборка использует JEI-порт/форк — делать отдельным опциональным модулем через рефлексию, не в основном коде.
 
-**8c. CraftTweaker (3–5 д, риск В).** В 1.7.10 CraftTweaker нет, есть MineTweaker3 (`minetweaker.api.*`, `@ZenClass`). Перенос:
+**8c. CraftTweaker (3–4 д, риск С).** В 1.7.10 это CraftTweaker 3.5.0-GTNH = MineTweaker 3 (`minetweaker.api.*`, `@ZenClass`, `MineTweakerAPI.registerClass`) — **в целевой сборке присутствует**, детали замен в §12.2. Перенос:
 * `mods.unidict.api.newShapedRecipeTemplate(...)`, `newShapelessRecipeTemplate(...)`;
 * `removalByKind` (Crafting/Furnace) — удаление из `CraftingManager`/`FurnaceRecipes`;
 * `getResources(kinds)`;
@@ -586,7 +586,7 @@
 | `Util.getOreNameFromIngredient` | нет `Ingredient` | есть прямой доступ к `String` |
 | `plugin/UniDictJEIPlugin` | JEI нет в 1.7.10 | NEI-аналог (Фаза 8a) |
 | `ClientProxy` + `RecipeBookClient.rebuildTable()` | книги рецептов нет | не требуется |
-| `CraftTweaker`-плагин как есть | CraftTweaker с 1.8.9 | MineTweaker3-вариант (Фаза 8c) |
+| `CraftTweaker`-плагин как есть | пакеты/методы 1.12 (`crafttweaker.*`, `@ZenRegister`) | MineTweaker3-вариант (Фаза 8c): CraftTweaker 3.5.0-GTNH есть в целевой сборке, см. §12.2 |
 | `recipesToIgnore`/`recipeToRemoveList` по именам | у рецептов 1.7.10 нет имён | фильтры по ItemStack/классу; имена — для наших рецептов |
 | `ignoreModIdRecipes` как «автор рецепта» | нет такой метаинформации | фильтр по пакету класса рецепта |
 | `ForgeRegistry<IRecipe>.remove` | нет реестра рецептов | `CraftingManager.getRecipeList().removeAll` |
@@ -608,6 +608,59 @@
 | Дубли классов при наличии WanionLib в сборке | низкая (вариант B) | высокое | не шипить `wanion.lib.*`, только `wanion.unidict.*` |
 | Потоки модулей и порядок загрузки | средняя | высокое | повторить стадийность 1.12.2 (`INIT`/`POST_INIT`/`LOAD_COMPLETE`), тесты с slow mods |
 | Потеря 1.7.10-only функциональности при рефакторинге | средняя | высокое | регресс-чеклист из §3.3 (Chest, Foundry, EA, FSP, Hydraulicraft, NuclearCraft, NEI) |
+
+---
+
+## 12. Уточнение под целевую сборку: WanionLib 1.11.0-GTNH + CraftTweaker 3.5.0-GTNH
+
+В сборке пользователя стоят:
+
+* **WanionLib 1.11.0-GTNH** (`GTNewHorizons/WanionLib`, тег `1.11.0`, `modId = wanionlib`, MC 1.7.10 / Forge 10.13.4.1614) — 23 класса, набор тот же, что в ветке `1.7.10` апстрима, плюс `wanion.lib.common.MineTweakerHelper`;
+* **CraftTweaker 3.5.0-GTNH** (`GTNewHorizons/CraftTweaker`, тег `3.5.0`, `modId = MineTweaker3`, пакет `minetweaker`) — это MineTweaker 3 с ZenScript-аннотациями (`@ZenClass`, `@ZenMethod`), `MineTweakerAPI.apply(IUndoableAction)`, `MineTweakerAPI.registerClass(Class)`, `minetweaker.mc1710.item.MCItemStack`, `minetweaker.mc1710.oredict.MCOreDictEntry`, `minetweaker/api/item/*`, `minetweaker/api/recipes/*`.
+
+Это меняет два вывода из §2.1 и §8:
+
+### 12.1. WanionLib: вариант A стал предпочтительным
+
+| Что даёт 1.11.0 | Что это заменяет у нас |
+|---|---|
+| `wanion.lib.common.Dependencies` | `common/Dependencies`, `common/Instantiator` |
+| `wanion.lib.module.{ModuleHandler,AbstractModule,AbstractModuleThread,LoadStage,SpecifiedLoadStage}` | весь пакет `module/*` + `LoadStage` |
+| `wanion.lib.common.MetaItem` | `MetaItem` (наш — надмножество: те же `get`/`toItemStack` + `getCumulative` и пр.) |
+| `wanion.lib.common.Util` | часть `common/Util` |
+| `wanion.lib.recipe.RecipeHelper` | `helper/RecipeHelper` (наша версия — надмножество с UniDict-спецификой) |
+| `wanion.lib.common.MineTweakerHelper` | — (новое: конверсия `IIngredient` → `String`/`ItemStack`/`List<ItemStack>`) |
+
+Проверено сравнением исходников: наш `MetaItem` — это `wanion.lib.common.MetaItem` с добавленными методами, формат упаковки **совпадает**; наш `helper/RecipeHelper` — lib-версия с добавленной UniDict-логикой. То есть переход не ломает `MetaItem`-ключи (важно: на них завязаны `OreDictionary`-карты).
+
+Чего в 1.11.0 **нет** и придётся оставить своим: `RecipeAttributes` (`RecipeHelper.rawShapeToShape` в 1.7.10 возвращает `Object[]`) и `IRecipeResearcher` (обобщённый интерфейс). Оба пишутся локально (~60 и ~40 строк).
+
+Рекомендация: `required-after:wanionlib@[1.11.0,);after:*`, локальные классы-дубли удалить, `RecipeAttributes`/`IRecipeResearcher` оставить в `wanion.unidict.*`.
+
+### 12.2. CraftTweaker-плагин: теперь переносим
+
+Замены «1.12 → 1.7.10 (GTNH)»:
+
+| 1.12.2 | 1.7.10 + CraftTweaker 3.5.0-GTNH |
+|---|---|
+| `@ZenRegister @ZenClass("mods.unidict.api")` | `MineTweakerAPI.registerClass(UniDictCraftTweakerPlugin.class)` в `preInit` (аннотации `@ZenRegister` в 3.5.0 нет) |
+| `CraftTweakerAPI.apply(IAction)` | `MineTweakerAPI.apply(IUndoableAction)` |
+| `MCItemStack` / `MCOreDictEntry` (`crafttweaker.mc1120.*`) | `minetweaker.mc1710.item.MCItemStack` / `minetweaker.mc1710.oredict.MCOreDictEntry`, либо `WanionLib.MineTweakerHelper.toObject/toStack` |
+| `new ShapedOreRecipe(ResourceLocation, ItemStack, Object[])` | `new ShapedOreRecipe(ItemStack, Object[])` (без имени) |
+| `ForgeRegistries.RECIPES.register(recipe.setRegistryName(...))` | `CraftingManager.getInstance().getRecipeList().add(recipe)` (в начало списка) |
+| `itemStack.setCount(n)`, `MathHelper.clamp` | `stackSize = n`, `MathHelper.clamp_int` |
+| `Resource.getKindFromName(...)` | наш `Resource.getKindOfName(...)` (после Фазы 2 — `getKindFromName`, `int`) |
+
+Итого: плагин переносится почти 1:1 по логике (шаблоны `newShapedRecipeTemplate`/`newShapelessRecipeTemplate`, `removalByKind` Crafting/Furnace), меняются только имена пакетов/методов и способ регистрации рецепта. Оценка: **3–4 дня** вместо «отложить».
+
+Отдельно: `removalByKind.Furnace` в 1.7.10 — работа с `FurnaceRecipes.smelting().getSmeltingList()`; `removalByKind.Crafting` — обход `CraftingManager.getRecipeList()` и сравнение по ItemStack/классу (имён рецептов нет).
+
+### 12.3. Что остаётся N/A даже с этими библиотеками
+
+* **JEI-плагин** — JEI для 1.7.10 нет; скрытие делаем через NEI (`codechicken.nei.api.API.hideItem`).
+* **CoreMod/ASM** (`OreIngredient.oreName`) — нет `OreIngredient`/`Ingredient`.
+* **Удаление/игнор рецептов по имени** и `ignoreModIdRecipes` «по автору» — у рецептов 1.7.10 нет ни имён, ни владельца.
+* **`VillagerRegistry`-карьеры** — другой API торговли.
 
 ---
 
