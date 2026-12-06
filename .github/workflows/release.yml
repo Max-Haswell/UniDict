@@ -72,11 +72,16 @@ jobs:
             printf '::error title=gradle::%s\n' "$line"
           done
 
-      - name: Проверить, что jar собран
+      - name: Проверить, что jar собран и содержит мод
         run: |
           ls -la build/libs
-          test -n "$(find build/libs -maxdepth 1 -name '*.jar' -print -quit)" \
-            || { echo "::error::build/libs не содержит jar"; exit 1; }
+          JAR="$(find build/libs -maxdepth 1 -name '*.jar' -print -quit)"
+          test -n "$JAR" || { echo "::error::build/libs не содержит jar"; exit 1; }
+          unzip -l "$JAR" | grep -q 'wanion/unidict/UniDict.class' \
+            || { echo "::error::$JAR не содержит классов мода"; exit 1; }
+          unzip -p "$JAR" mcmod.info | grep -q '"modid"[[:space:]]*:[[:space:]]*"UniDict"' \
+            || { echo "::error::$JAR не содержит корректный mcmod.info"; exit 1; }
+          echo "### Jar: \`$(basename "$JAR")\` ($(stat -c%s "$JAR") байт)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Артефакт сборки
         uses: actions/upload-artifact@v4
