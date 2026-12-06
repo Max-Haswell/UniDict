@@ -1,11 +1,12 @@
 name: Probe GTNH deps
 
-# Пробная сборка против свежих версий модов из maven GTNH
-# (maven.gtnewhorizons.com доступен только из CI — из песочницы он закрыт).
-# Задача: узнать, какие обновления компилируются, и потом закрепить их в release.yml.
+# Проба свежих версий модов из maven GTNH (nexus.gtnewhorizons.com, репозиторий public:
+# maven.gtnewhorizons.com отдаёт 525, а nexus — 200).
 #
-# Запускается вручную (workflow_dispatch) и на изменение этого файла.
-# На релиз не влияет: собирает только compileJava, без публикации.
+# Задача: узнать, какие обновления компилируются, чтобы затем закрепить их в release.yml.
+# На релиз не влияет: только compileJava, без публикации.
+# Логи этого репозитория из песочницы не читаются, поэтому диагностика идёт аннотациями
+# (они видны через API check-runs).
 
 on:
   workflow_dispatch:
@@ -16,65 +17,36 @@ on:
 permissions:
   contents: read
 
-jobs:
-  diagnose:
-    name: Диагностика URL maven GTNH
-    runs-on: ubuntu-latest
-    steps:
-      - name: Проверить адреса
-        shell: bash
-        run: |
-          # Логи в этом репозитории из песочницы не читаются, поэтому все
-          # результаты выводим аннотациями (их видно через API check-runs).
-          set +e
-          check() {
-            code=$(curl -sL -o /tmp/out -m 45 -w '%{http_code}' "$1")
-            size=$(stat -c%s /tmp/out 2>/dev/null || echo 0)
-            echo "::notice title=HTTP $code ($size b)::$1"
-          }
-          check https://maven.gtnewhorizons.com/
-          check https://maven.gtnewhorizons.com/releases/
-          check https://maven.gtnewhorizons.com/releases/com/github/GTNewHorizons/Railcraft/maven-metadata.xml
-          check https://maven.gtnewhorizons.com/releases/com/github/GTNewHorizons/Railcraft/9.18.2/Railcraft-9.18.2-dev.jar
-          check https://maven.gtnewhorizons.com/releases/com/github/GTNewHorizons/NotEnoughItems/maven-metadata.xml
-          check https://maven.gtnewhorizons.com/releases/com/github/GTNewHorizons/CodeChickenLib/maven-metadata.xml
-          check https://nexus.gtnewhorizons.com/repository/public/com/github/GTNewHorizons/Railcraft/maven-metadata.xml
-          check https://nexus.gtnewhorizons.com/repository/maven-public/com/github/GTNewHorizons/Railcraft/maven-metadata.xml
-          check https://repo1.maven.org/maven2/com/github/GTNewHorizons/
-          check https://raw.githubusercontent.com/GTNewHorizons/Railcraft/master/build.gradle
+env:
+  MAVEN: https://nexus.gtnewhorizons.com/repository/public
 
+jobs:
   discover:
     name: Наличие артефактов
     runs-on: ubuntu-latest
     steps:
       - name: Проверить maven-метаданные
+        shell: bash
         run: |
           set +e
-          MAVEN=https://maven.gtnewhorizons.com
           ARTIFACTS="CodeChickenLib CodeChickenCore NotEnoughItems GTNHLib ModularUI \
           CoFHCore ThermalExpansion ThermalFoundation \
           EnderCore EnderIO ForestryMC Railcraft TinkersConstruct Mantle \
           Applied-Energistics-2-NH Applied-Energistics-2-Unofficial \
           Mekanism Foundry Flaxbeards-Steam-Power Magneticraft Hydraulicraft \
           AbyssalCraft Electrical-Age ImmersiveEngineering IndustrialCraft-2 NuclearCraft"
-          {
-            echo "| Артефакт | releases | snapshots | latest |"
-            echo "|---|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
           for art in $ARTIFACTS; do
-            rel="—"; snap="—"; latest="—"
-            for repo in releases snapshots; do
-              url="$MAVEN/$repo/com/github/GTNewHorizons/$art/maven-metadata.xml"
-              code=$(curl -s -o /tmp/meta.xml -m 20 -w '%{http_code}' "$url")
-              if [ "$code" = "200" ]; then
-                v=$(sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' /tmp/meta.xml | head -1)
-                [ -z "$v" ] && v=$(sed -n 's:.*<release>\(.*\)</release>.*:\1:p' /tmp/meta.xml | head -1)
-                [ "$repo" = "releases" ] && rel="$v" || snap="$v"
-                [ "$latest" = "—" ] && latest="$v"
+            url="$MAVEN/com/github/GTNewHorizons/$art/maven-metadata.xml"
+            code=$(curl -sL -o /tmp/meta.xml -m 45 -w '%{http_code}' "$url")
+            if [ "$code" = "200" ]; then
+              ver=$(sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' /tmp/meta.xml | head -1)
+              if [ -z "$ver" ]; then
+                ver=$(sed -n 's:.*<release>\(.*\)</release>.*:\1:p' /tmp/meta.xml | head -1)
               fi
-            done
-            echo "| $art | $rel | $snap | $latest |" >> "$GITHUB_STEP_SUMMARY"
-            echo "$art: releases=$rel snapshots=$snap"
+              echo "::notice title=OK $art::$ver"
+            else
+              echo "::notice title=HTTP $code $art::нет метаданных"
+            fi
           done
 
   probe:
@@ -124,104 +96,80 @@ jobs:
           key: probe-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: probe-
 
-      - name: Скачать свежие артефакты из maven GTNH
+      - name: Скачать свежие артефакты
         id: fetch
         shell: bash
         run: |
-          # Внимание: GitHub запускает run-блоки с `bash -e -o pipefail`,
-          # поэтому все проверки пишем через if, а не через `[ ... ] && cmd`.
+          # run-блоки исполняются с `bash -e -o pipefail`, поэтому проверки — через if.
           set +e
-          MAVEN=https://maven.gtnewhorizons.com
-          G=com/github/GTNewHorizons
           ARTIFACTS="${{ matrix.artifacts }}"
           REMOVE="${{ matrix.remove }}"
           ok=0; fail=0
           for art in $ARTIFACTS; do
             got=""
-            for repo in releases snapshots; do
-              meta=$(curl -fsSL -m 30 "$MAVEN/$repo/$G/$art/maven-metadata.xml" 2>/dev/null)
-              if [ -z "$meta" ]; then
-                echo "  $art: нет maven-metadata.xml в $repo"
-                continue
-              fi
-              ver=$(printf '%s' "$meta" | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' | head -1)
-              if [ -z "$ver" ]; then
-                ver=$(printf '%s' "$meta" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p' | head -1)
-              fi
-              if [ -z "$ver" ]; then
-                echo "  $art: метаданные без версии в $repo"
-                continue
-              fi
-              base="$MAVEN/$repo/$G/$art/$ver/$art-$ver"
-              for suf in "-dev.jar" ".jar"; do
-                url="$base$suf"
-                code=$(curl -sL -m 300 -o "/tmp/$art-$ver$suf" -w '%{http_code}' "$url")
-                size=$(stat -c%s "/tmp/$art-$ver$suf" 2>/dev/null || echo 0)
-                echo "  $art $ver$suf: HTTP $code, $size байт"
-                if [ "$code" = "200" ] && [ "$size" -gt 10000 ]; then
-                  got="/tmp/$art-$ver$suf"
-                  break
-                fi
-              done
-              if [ -n "$got" ]; then
-                echo "✓ $art $ver ($repo)"
-                ok=$((ok+1))
-                break
+            meta=$(curl -fsSL -m 45 "$MAVEN/com/github/GTNewHorizons/$art/maven-metadata.xml" 2>/dev/null)
+            if [ -z "$meta" ]; then
+              echo "::warning title=${{ matrix.set }}::$art: нет maven-metadata.xml"
+              fail=$((fail+1)); continue
+            fi
+            ver=$(printf '%s' "$meta" | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' | head -1)
+            if [ -z "$ver" ]; then
+              ver=$(printf '%s' "$meta" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p' | head -1)
+            fi
+            if [ -z "$ver" ]; then
+              echo "::warning title=${{ matrix.set }}::$art: метаданные без версии"
+              fail=$((fail+1)); continue
+            fi
+            base="$MAVEN/com/github/GTNewHorizons/$art/$ver/$art-$ver"
+            for suf in "-dev.jar" ".jar"; do
+              code=$(curl -sL -m 300 -o "/tmp/$art-$ver$suf" -w '%{http_code}' "$base$suf")
+              size=$(stat -c%s "/tmp/$art-$ver$suf" 2>/dev/null || echo 0)
+              echo "  $art $ver$suf: HTTP $code, $size байт"
+              if [ "$code" = "200" ] && [ "$size" -gt 10000 ]; then
+                got="/tmp/$art-$ver$suf"; break
               fi
             done
-            if [ -z "$got" ]; then
-              echo "::warning title=${{ matrix.set }}::$art: артефакт не найден в maven GTNH"
+            if [ -n "$got" ]; then
+              echo "::notice title=${{ matrix.set }} ✔::$art $ver"
+              ok=$((ok+1))
+            else
+              echo "::warning title=${{ matrix.set }}::$art $ver: jar не скачался"
               fail=$((fail+1))
             fi
           done
           echo "found=$ok missing=$fail" >> "$GITHUB_OUTPUT"
-          {
-            echo "### ${{ matrix.set }}: скачано $ok, не найдено $fail"
-          } >> "$GITHUB_STEP_SUMMARY"
           if [ "$ok" -eq 0 ]; then
-            echo "::error title=${{ matrix.set }}::ни один артефакт не скачан — проба бессмысленна"
+            echo "::error title=${{ matrix.set }}::ни один артефакт не скачан"
             exit 1
           fi
-          # Убираем старые версии тех же модов, чтобы не было двух версий на classpath
-          for pat in $REMOVE; do
-            rm -fv libs/$pat || true
-          done
-          for f in /tmp/*.jar; do
-            case "$f" in
-              */${{ matrix.set }}-*) continue ;;   # на случай совпадения имён
-            esac
-            cp -fv "$f" libs/ || true
-          done
+          for pat in $REMOVE; do rm -fv libs/$pat || true; done
+          cp -fv /tmp/*.jar libs/ || true
           echo "--- libs после подмены ---"
           ls -1 libs/ | grep -iE "$(echo $ARTIFACTS | tr ' ' '|')" || true
 
       - name: Компиляция против новых версий
         id: compile
         continue-on-error: true
+        shell: bash
         run: |
           set +e
           ./gradlew compileJava --no-daemon --stacktrace > /tmp/build.log 2>&1
           rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ $rc -ne 0 ]; then
-            {
-              echo "### ${{ matrix.set }}: компиляция не прошла"
-              echo '```'
-              grep -E "error:|\.java:[0-9]+: error" /tmp/build.log | head -40
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            tail -60 /tmp/build.log
-          else
-            echo "### ${{ matrix.set }}: компиляция успешна ✓" >> "$GITHUB_STEP_SUMMARY"
-            ./gradlew --version | sed -n '1,4p' || true
+            # первые ошибки javac — в аннотации, чтобы их было видно без логов
+            grep -E "error:" /tmp/build.log | head -12 | while read -r line; do
+              echo "::warning title=${{ matrix.set }}::$line"
+            done
+            tail -40 /tmp/build.log
           fi
           exit 0
 
       - name: Итог
+        shell: bash
         run: |
-          echo "${{ matrix.set }}: compile rc=${{ steps.compile.outputs.rc }}" >> "$GITHUB_STEP_SUMMARY"
           if [ "${{ steps.compile.outputs.rc }}" = "0" ]; then
-            echo "::notice::${{ matrix.set }}: новые версии компилируются"
+            echo "::notice title=${{ matrix.set }} ✔✔::компиляция успешна"
           else
-            echo "::warning::${{ matrix.set }}: новые версии НЕ компилируются (см. лог)"
+            echo "::error title=${{ matrix.set }}::компиляция НЕ прошла (rc=${{ steps.compile.outputs.rc }})"
           fi
