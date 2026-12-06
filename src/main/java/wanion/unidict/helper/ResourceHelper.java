@@ -9,9 +9,9 @@ package wanion.unidict.helper;
  */
 
 import gnu.trove.map.TIntLongMap;
-import gnu.trove.map.TObjectLongMap;
+import gnu.trove.map.TObjectIntMap;
 import gnu.trove.map.hash.TIntLongHashMap;
-import gnu.trove.map.hash.TObjectLongHashMap;
+import gnu.trove.map.hash.TObjectIntHashMap;
 import net.minecraft.item.ItemStack;
 import wanion.unidict.MetaItem;
 import wanion.unidict.UniDict;
@@ -23,7 +23,7 @@ import java.util.List;
 
 public final class ResourceHelper implements IDependence
 {
-    private final TObjectLongMap<List> oreKindMap = new TObjectLongHashMap<>();
+    private final TObjectIntMap<List> oreKindMap = new TObjectIntHashMap<>();
     private final TIntLongMap stackKindMap = new TIntLongHashMap();
     private final UniDictAPI uniDictAPI = UniDict.getAPI();
 
@@ -32,7 +32,7 @@ public final class ResourceHelper implements IDependence
         return (thing instanceof ItemStack) ? stackKindMap.get(MetaItem.get((ItemStack) thing)) : (thing instanceof List) ? oreKindMap.get(thing) : 0;
     }
 
-    public void prepare(long kind)
+    public void prepare(int kind)
     {
         if (kind == 0)
             return;

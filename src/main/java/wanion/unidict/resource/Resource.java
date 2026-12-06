@@ -8,12 +8,15 @@ package wanion.unidict.resource;
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import gnu.trove.impl.unmodifiable.TUnmodifiableLongObjectMap;
-import gnu.trove.iterator.TLongIterator;
-import gnu.trove.map.TLongObjectMap;
-import gnu.trove.map.TObjectLongMap;
-import gnu.trove.map.hash.TLongObjectHashMap;
-import gnu.trove.map.hash.TObjectLongHashMap;
+import gnu.trove.TIntCollection;
+import gnu.trove.impl.unmodifiable.TUnmodifiableIntObjectMap;
+import gnu.trove.iterator.TIntIterator;
+import gnu.trove.map.TIntObjectMap;
+import gnu.trove.map.TObjectIntMap;
+import gnu.trove.map.hash.TIntObjectHashMap;
+import gnu.trove.map.hash.TObjectIntHashMap;
+import gnu.trove.set.TIntSet;
+import gnu.trove.set.hash.TIntHashSet;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -22,17 +25,22 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Ресурс (металл/материал) и его «дети» — контейнеры конкретных kind'ов.
+ *
+ * <p>Начиная с 2.9.18 kinds — последовательные {@code int} (1, 2, 3, …), а не битовая
+ * маска {@code long}. Это снимает прежний лимит в 64 kind'а и делает API читаемым
+ * (см. UniDict 1.12.2-3.0.10). {@code 0} остаётся «нет такого kind'а».</p>
+ */
 @SuppressWarnings("unused")
 public class Resource
 {
-    private static final TObjectLongMap<String> nameToKind = new TObjectLongHashMap<>();
-    private static final TLongObjectMap<String> kindToName = new TLongObjectHashMap<>();
+    private static final TObjectIntMap<String> nameToKind = new TObjectIntHashMap<>();
+    private static final TIntObjectMap<String> kindToName = new TIntObjectHashMap<>();
     private static int totalKindsRegistered = 0;
-    private static boolean populated;
     public final String name;
-    private final TLongObjectMap<UniResourceContainer> childrenMap = new TLongObjectHashMap<>();
+    private final TIntObjectMap<UniResourceContainer> childrenMap = new TIntObjectHashMap<>();
     private final List<Resource> copies = new ArrayList<>();
-    private long children = 0;
     private boolean updated;
     private boolean sorted = false;
 
@@ -41,18 +49,24 @@ public class Resource
         this.name = name;
     }
 
-    public Resource(@Nonnull final String name, @Nonnull final TLongObjectMap<UniResourceContainer> containerMap)
+    public Resource(@Nonnull final String name, @Nonnull final TIntObjectMap<UniResourceContainer> containerMap)
     {
         this.name = name;
-        containerMap.forEachValue(container -> {
-            children |= container.kind;
-            return childrenMap.put(container.kind, container) == null;
-        });
+        containerMap.forEachValue(container -> childrenMap.put(container.kind, container) == null);
     }
 
-    public long getChildren()
+    /**
+     * @return набор kind'ов, которые есть у этого ресурса (копия, менять можно свободно)
+     */
+    @Nonnull
+    public TIntSet getChildren()
     {
-        return children;
+        return new TIntHashSet(childrenMap.keySet());
+    }
+
+    public boolean hasChild(final int kind)
+    {
+        return childrenMap.containsKey(kind);
     }
 
     public UniResourceContainer getChild(@Nonnull final String childName)
@@ -60,16 +74,20 @@ public class Resource
         return childrenMap.get(nameToKind.get(childName));
     }
 
-    public UniResourceContainer getChild(final long kind)
+    public UniResourceContainer getChild(final int kind)
     {
         return childrenMap.get(kind);
     }
 
-    public Resource filteredClone(final long kinds)
+    /**
+     * Клон ресурса только с указанными kind'ами. Используется для унифицированных
+     * ресурсов ({@code metalsToUnify} / {@code childrenOfMetals}).
+     */
+    public Resource filteredClone(@Nonnull final TIntCollection kinds)
     {
-        final TLongObjectMap<UniResourceContainer> newChildrenMap = new TLongObjectHashMap<>();
+        final TIntObjectMap<UniResourceContainer> newChildrenMap = new TIntObjectHashMap<>();
         childrenMap.forEachEntry((child, container) -> {
-            if ((child & kinds) > 0)
+            if (kinds.contains(child))
                 newChildrenMap.put(child, container);
             return true;
         });
@@ -78,13 +96,20 @@ public class Resource
         return copiedResource;
     }
 
+    public Resource filteredClone(final int... kinds)
+    {
+        final TIntSet kindSet = new TIntHashSet();
+        for (final int kind : kinds)
+            if (kind != 0)
+                kindSet.add(kind);
+        return filteredClone(kindSet);
+    }
+
     public boolean addChild(@Nonnull final UniResourceContainer child)
     {
-        final long kind = child.kind;
-        if ((children & kind) > 0 || !child.name.endsWith(name))
+        if (childrenMap.containsKey(child.kind) || !child.name.endsWith(name))
             return false;
-        children |= kind;
-        childrenMap.put(kind, child);
+        childrenMap.put(child.kind, child);
         return true;
     }
 
@@ -94,11 +119,10 @@ public class Resource
             return;
         else
             updated = true;
-        for (final TLongIterator childrenIterator = childrenMap.keySet().iterator(); childrenIterator.hasNext(); ) {
-            long kindId = childrenIterator.next();
+        for (final TIntIterator childrenIterator = childrenMap.keySet().iterator(); childrenIterator.hasNext(); ) {
+            final int kindId = childrenIterator.next();
             if (childrenMap.get(kindId).updateEntries())
                 continue;
-            children &= ~kindId;
             childrenIterator.remove();
         }
         copies.forEach(Resource::updateEntries);
@@ -115,14 +139,14 @@ public class Resource
         if (childrenMap.isEmpty())
             return name + " = {}";
         final StringBuilder output = new StringBuilder(name + " = {");
-        for (TLongIterator childrenIterator = childrenMap.keySet().iterator(); childrenIterator.hasNext(); )
+        for (final TIntIterator childrenIterator = childrenMap.keySet().iterator(); childrenIterator.hasNext(); )
             output.append(kindToName.get(childrenIterator.next())).append((childrenIterator.hasNext()) ? ", " : "}");
         return output.toString();
     }
 
-    TLongObjectMap<UniResourceContainer> getChildrenMap()
+    TIntObjectMap<UniResourceContainer> getChildrenMap()
     {
-        return new TUnmodifiableLongObjectMap<>(childrenMap);
+        return new TUnmodifiableIntObjectMap<>(childrenMap);
     }
 
     Resource setSortOfChildren(final boolean sort)
@@ -136,29 +160,31 @@ public class Resource
 
     public static List<Resource> getResources(@Nonnull final Collection<Resource> resources, final String... kinds)
     {
-        long kindsId = 0;
+        final TIntSet kindSet = new TIntHashSet();
         for (final String kind : kinds) {
-            long kindId;
+            final int kindId;
             if ((kindId = Resource.getKindOfName(kind)) == 0)
                 return Collections.emptyList();
-            kindsId |= kindId;
+            kindSet.add(kindId);
         }
-        return getResources(resources, kindsId);
+        return getResources(resources, kindSet);
     }
 
-    public static List<Resource> getResources(@Nonnull final Collection<Resource> resources, final long kinds)
+    public static List<Resource> getResources(@Nonnull final Collection<Resource> resources, @Nonnull final TIntCollection kinds)
     {
-        return (kinds != 0) ? resources.stream().filter(resource -> (kinds & resource.getChildren()) == kinds).collect(Collectors.toList()) : Collections.emptyList();
+        if (kinds.isEmpty())
+            return Collections.emptyList();
+        return resources.stream().filter(resource -> resource.getChildren().containsAll(kinds)).collect(Collectors.toList());
     }
 
-    public static List<Resource> getResources(@Nonnull final Collection<Resource> resources, final long... kinds)
+    public static List<Resource> getResources(@Nonnull final Collection<Resource> resources, final int... kinds)
     {
-        long trueKinds = 0;
-        for (final long kind : kinds)
-            if (kind != 0)
-                trueKinds |= kind;
-            else
+        final TIntSet trueKinds = new TIntHashSet();
+        for (final int kind : kinds) {
+            if (kind == 0)
                 return Collections.emptyList();
+            trueKinds.add(kind);
+        }
         return getResources(resources, trueKinds);
     }
 
@@ -167,12 +193,20 @@ public class Resource
         return Collections.unmodifiableList(new ArrayList<>(nameToKind.keySet()));
     }
 
-    public static long getKindOfName(@Nonnull final String name)
+    public static int getKindOfName(@Nonnull final String name)
     {
         return nameToKind.get(name);
     }
 
-    public static String getNameOfKind(final long kind)
+    /**
+     * Алиас с именованием из 1.12.2 (UniDictAPI#getKind использует его).
+     */
+    public static int getKindFromName(@Nonnull final String name)
+    {
+        return getKindOfName(name);
+    }
+
+    public static String getNameOfKind(final int kind)
     {
         return kindToName.get(kind);
     }
@@ -194,16 +228,16 @@ public class Resource
     {
         if (nameToKind.containsKey(kindName))
             return;
-        final int kind = 1 << totalKindsRegistered++;
+        final int kind = ++totalKindsRegistered;
         nameToKind.put(kindName, kind);
         kindToName.put(kind, kindName);
     }
 
-    static long registerAndGet(@Nonnull final String kindName)
+    static int registerAndGet(@Nonnull final String kindName)
     {
         if (nameToKind.containsKey(kindName))
             return nameToKind.get(kindName);
-        final int kind = 1 << totalKindsRegistered++;
+        final int kind = ++totalKindsRegistered;
         nameToKind.put(kindName, kind);
         kindToName.put(kind, kindName);
         return kind;

@@ -126,12 +126,12 @@ public final class ResourceHandler implements IDependence
         return containerMap.containsKey(name);
     }
 
-    public List<Resource> getResources(final long kinds)
+    public List<Resource> getResources(final int kind)
     {
-        return Resource.getResources(resources, kinds);
+        return Resource.getResources(resources, kind);
     }
 
-    public List<Resource> getResources(final long... kinds)
+    public List<Resource> getResources(final int... kinds)
     {
         return Resource.getResources(resources, kinds);
     }

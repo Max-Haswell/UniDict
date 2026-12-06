@@ -9,10 +9,10 @@ package wanion.unidict;
  */
 
 import com.google.common.collect.Sets;
-import gnu.trove.impl.unmodifiable.TUnmodifiableObjectLongMap;
-import gnu.trove.map.TObjectLongMap;
+import gnu.trove.impl.unmodifiable.TUnmodifiableObjectIntMap;
+import gnu.trove.map.TObjectIntMap;
 import gnu.trove.map.hash.THashMap;
-import gnu.trove.map.hash.TObjectLongHashMap;
+import gnu.trove.map.hash.TObjectIntHashMap;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.config.Configuration;
 import org.apache.commons.lang3.text.WordUtils;
@@ -72,7 +72,7 @@ public final class Config
     private static final String resources = "resources";
     public static final boolean enableSpecificKindSort = config.getBoolean("enableSpecificKindSort", resources, false, "enabling this allow you to specify the \"owner\" of each kind.\nalso will make \"S:ownerOfEveryThing\" be ignored.");
     public static final boolean enableSpecificEntrySort = config.getBoolean("enableSpecificEntrySort", resources, false, "enabling this allows you to specify the \"owner\" of each entry (see config/UniDict/specificEntrySorting.json).\nit will make \"S:ownerOfEveryThing\" be ignored for such entries.");
-    public static final TObjectLongMap<String> ownerOfEveryThing = new TUnmodifiableObjectLongMap<>((!enableSpecificKindSort) ? getOwnerOfEveryThingMap() : new TObjectLongHashMap<>());
+    public static final TObjectIntMap<String> ownerOfEveryThing = new TUnmodifiableObjectIntMap<>((!enableSpecificKindSort) ? getOwnerOfEveryThingMap() : new TObjectIntHashMap<>());
     public static final Set<String> metalsToUnify = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("metalsToUnify", resources, new String[]{"Iron", "Gold", "Copper", "Tin", "Silver", "Lead", "Nickel", "Platinum", "Aluminum", "Aluminium", "Ardite", "Cobalt", "Osmium", "Mithril", "Zinc", "Invar", "Steel", "Bronze", "Electrum", "Brass"}, "list of things to do unifying things.\n"))));
     public static final Set<String> childrenOfMetals = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("childrenOfMetals", resources, new String[]{"ore", "dustTiny", "chunk", "dust", "nugget", "ingot", "block", "plate", "gear"}, "what kind of child do you want to make a standard?\n"))));
     public static final List<String> resourceBlackList = Arrays.asList(config.getStringList("resourceBlackList", resources, new String[]{"Aluminium"}, "resources to be black-listed.\nthis exists to avoid duplicates.\nthis affect the API."));
@@ -151,20 +151,20 @@ public final class Config
             config.save();
     }
 
-    public static TObjectLongMap<String> getOwnerOfEveryKindMap(long kind)
+    public static TObjectIntMap<String> getOwnerOfEveryKindMap(int kind)
     {
         final String kindName = WordUtils.capitalize(Resource.getNameOfKind(kind));
         final String[] ownerOfEveryKind = config.getStringList("ownerOfEvery" + kindName, resources, new String[]{"ThermalFoundation", "minecraft", "IC2", "TConstruct", "Mekanism", "Magneticraft"}, "entries of kind \"" + kindName + "\" will be sorted according to the modID list below\nmust be the exact modID.\n");
-        final TObjectLongMap<String> ownerOfEveryThingMap = new TObjectLongHashMap<>(10, 1, Long.MAX_VALUE);
+        final TObjectIntMap<String> ownerOfEveryThingMap = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
         for (int i = 0; i < ownerOfEveryKind.length; i++)
             ownerOfEveryThingMap.put(ownerOfEveryKind[i], i);
         return ownerOfEveryThingMap;
     }
 
-    private static TObjectLongMap<String> getOwnerOfEveryThingMap()
+    private static TObjectIntMap<String> getOwnerOfEveryThingMap()
     {
         final String[] ownerOfEveryThing = config.getStringList("ownerOfEveryThing", resources, new String[]{"ThermalFoundation", "minecraft", "IC2", "TConstruct", "Mekanism", "Magneticraft"}, "all the entries will be sorted according to the modID list below\nmust be the exact modID.\n");
-        final TObjectLongMap<String> ownerOfEveryThingMap = new TObjectLongHashMap<>(10, 1, Long.MAX_VALUE);
+        final TObjectIntMap<String> ownerOfEveryThingMap = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
         for (int i = 0; i < ownerOfEveryThing.length; i++)
             ownerOfEveryThingMap.put(ownerOfEveryThing[i], i);
         return ownerOfEveryThingMap;

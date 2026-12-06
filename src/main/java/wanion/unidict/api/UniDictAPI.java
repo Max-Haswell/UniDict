@@ -48,14 +48,22 @@ public class UniDictAPI implements UniDict.IDependence
         return Resource.getResources(resources, kinds);
     }
 
-    public List<Resource> getResources(final long kinds)
+    public List<Resource> getResources(final int kind)
+    {
+        return Resource.getResources(resources, kind);
+    }
+
+    public List<Resource> getResources(@Nonnull final int... kinds)
     {
         return Resource.getResources(resources, kinds);
     }
 
-    public List<Resource> getResources(@Nonnull final long... kinds)
+    /**
+     * Числовой id kind'а по имени; {@code 0} — такого kind'а нет.
+     */
+    public static int getKind(@Nonnull final String kindName)
     {
-        return Resource.getResources(resources, kinds);
+        return Resource.getKindOfName(kindName);
     }
 
     /**

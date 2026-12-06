@@ -8,9 +8,10 @@ package wanion.unidict.common;
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import gnu.trove.map.TLongObjectMap;
-import gnu.trove.map.TObjectLongMap;
-import gnu.trove.map.hash.TLongObjectHashMap;
+import gnu.trove.map.TIntObjectMap;
+import gnu.trove.map.TObjectIntMap;
+import gnu.trove.map.hash.TIntObjectHashMap;
+import gnu.trove.map.hash.TObjectIntHashMap;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import wanion.unidict.Config;
@@ -23,16 +24,16 @@ import static wanion.unidict.common.Util.getModName;
 
 public final class SpecificKindItemStackComparator implements Comparator<ItemStack>
 {
-    private static TLongObjectMap<SpecificKindItemStackComparator> kindSpecificComparators = new TLongObjectHashMap<>();
-    private final TObjectLongMap<String> ownerOfKind;
+    private static TIntObjectMap<SpecificKindItemStackComparator> kindSpecificComparators = new TIntObjectHashMap<>();
+    private final TObjectIntMap<String> ownerOfKind;
 
-    private SpecificKindItemStackComparator(final long kind)
+    private SpecificKindItemStackComparator(final int kind)
     {
         if ((ownerOfKind = Config.getOwnerOfEveryKindMap(kind)) == null)
             throw new RuntimeException("this exception should be called: ThisShouldNeverHappenException.");
     }
 
-    public static synchronized SpecificKindItemStackComparator getComparatorFor(final long kind)
+    public static synchronized SpecificKindItemStackComparator getComparatorFor(final int kind)
     {
         if (!kindSpecificComparators.containsKey(kind))
             kindSpecificComparators.put(kind, new SpecificKindItemStackComparator(kind));
@@ -50,7 +51,7 @@ public final class SpecificKindItemStackComparator implements Comparator<ItemSta
         final String stack1ModName = getModName(itemStack1), stack2ModName = getModName(itemStack2);
         if (Config.keepOneEntry && Config.keepOneEntryModBlackSet.contains(stack1ModName))
             ResourceHandler.addToKeepOneEntryModBlackSet(itemStack1);
-        final long index1 = getIndex(stack1ModName), index2 = ownerOfKind.get(stack2ModName);
+        final int index1 = getIndex(stack1ModName), index2 = ownerOfKind.get(stack2ModName);
         if (index1 != index2)
             return index1 < index2 ? -1 : 1;
         final int modNameComparison = stack1ModName.compareTo(stack2ModName);
@@ -61,12 +62,12 @@ public final class SpecificKindItemStackComparator implements Comparator<ItemSta
         return Integer.compare(itemStack1.getItemDamage(), itemStack2.getItemDamage());
     }
 
-    private long getIndex(ItemStack itemStack)
+    private int getIndex(ItemStack itemStack)
     {
         return ownerOfKind.get(getModName(itemStack));
     }
 
-    private long getIndex(String modName)
+    private int getIndex(String modName)
     {
         return ownerOfKind.get(modName);
     }

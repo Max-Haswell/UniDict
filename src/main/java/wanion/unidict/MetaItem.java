@@ -103,10 +103,10 @@ public final class MetaItem
         return keys;
     }
 
-    public static TIntSet getSet(final Collection<Resource> resourceCollection, final long kind)
+    public static TIntSet getSet(final Collection<Resource> resourceCollection, final int kind)
     {
         final TIntSet keys = new TIntHashSet();
-        resourceCollection.stream().filter(resource -> (resource.getChildren() & kind) > 0).forEach(resource -> keys.addAll(getList(resource.getChild(kind).getEntries())));
+        resourceCollection.stream().filter(resource -> resource.hasChild(kind)).forEach(resource -> keys.addAll(getList(resource.getChild(kind).getEntries())));
         return keys;
     }
 

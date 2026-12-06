@@ -9,9 +9,9 @@ package wanion.unidict.integration;
  */
 
 import gnu.trove.set.TIntSet;
-import gnu.trove.set.TLongSet;
+import gnu.trove.set.TIntSet;
 import gnu.trove.set.hash.TIntHashSet;
-import gnu.trove.set.hash.TLongHashSet;
+import gnu.trove.set.hash.TIntHashSet;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import wanion.unidict.Config;
@@ -43,7 +43,7 @@ final class FurnaceIntegration extends AbstractIntegrationThread
             for (final Map.Entry<ItemStack, ItemStack> furnaceRecipe : (Set<Map.Entry<ItemStack, ItemStack>>) FurnaceRecipes.smelting().getSmeltingList().entrySet())
                 furnaceRecipe.setValue(resourceHandler.getMainItemStack(furnaceRecipe.getValue()));
         else {
-            final Map<UniResourceContainer, TLongSet> containerKindMap = new IdentityHashMap<>();
+            final Map<UniResourceContainer, TIntSet> containerKindMap = new IdentityHashMap<>();
             final Map<ItemStack, ItemStack> furnaceRecipes = FurnaceRecipes.smelting().getSmeltingList();
             final Map<ItemStack, ItemStack> newRecipes = new HashMap<>();
             for (final Iterator<Map.Entry<ItemStack, ItemStack>> furnaceRecipeIterator = furnaceRecipes.entrySet().iterator(); furnaceRecipeIterator.hasNext(); )
@@ -57,10 +57,10 @@ final class FurnaceIntegration extends AbstractIntegrationThread
                     furnaceRecipe.setValue(outputContainer.getMainEntry(furnaceRecipe.getValue().stackSize));
                     continue;
                 }
-                final long kind = inputContainer.kind;
+                final int kind = inputContainer.kind;
                 if (!containerKindMap.containsKey(outputContainer))
-                    containerKindMap.put(outputContainer, new TLongHashSet());
-                final TLongSet kindSet = containerKindMap.get(outputContainer);
+                    containerKindMap.put(outputContainer, new TIntHashSet());
+                final TIntSet kindSet = containerKindMap.get(outputContainer);
                 if (!kindSet.contains(kind)) {
                     kindSet.add(kind);
                     newRecipes.put(inputContainer.getMainEntry(furnaceRecipe.getKey().stackSize), outputContainer.getMainEntry(furnaceRecipe.getValue().stackSize));

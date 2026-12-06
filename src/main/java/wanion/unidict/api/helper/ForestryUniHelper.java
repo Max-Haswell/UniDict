@@ -37,7 +37,7 @@ public final class ForestryUniHelper
     public static void createCrates(@Nonnull final String kindName)
     {
         final Map<UniResourceContainer, ItemCrated> crates = new LinkedHashMap<>();
-        final long kind = Resource.getKindOfName(kindName);
+        final int kind = Resource.getKindOfName(kindName);
         if (kind == 0)
             return;
         for (final Resource resource : UniDict.getResourceHandler().resources) {

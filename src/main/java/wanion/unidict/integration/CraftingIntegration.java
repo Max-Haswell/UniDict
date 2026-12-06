@@ -10,10 +10,10 @@ package wanion.unidict.integration;
 
 import com.google.common.collect.Lists;
 import gnu.trove.map.TIntObjectMap;
-import gnu.trove.map.TLongObjectMap;
+import gnu.trove.map.TIntObjectMap;
 import gnu.trove.map.hash.THashMap;
 import gnu.trove.map.hash.TIntObjectHashMap;
-import gnu.trove.map.hash.TLongObjectHashMap;
+import gnu.trove.map.hash.TIntObjectHashMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import wanion.unidict.Config;
@@ -84,7 +84,7 @@ final class CraftingIntegration extends AbstractIntegrationThread
 			}
 			recipeIterator.remove();
 		}
-		final TLongObjectMap<RecipeComparator> kindSpecificRecipeComparatorMap = Config.enableSpecificKindSort ? new TLongObjectHashMap<>() : null;
+		final TIntObjectMap<RecipeComparator> kindSpecificRecipeComparatorMap = Config.enableSpecificKindSort ? new TIntObjectHashMap<>() : null;
 		final RecipeComparator normalRecipeComparator = !Config.enableSpecificKindSort ? new RecipeComparator(Util.itemStackComparatorByModName) : null;
 		smartRecipeMap.forEach((container, evenSmartRecipeMap) -> evenSmartRecipeMap.forEachValue(recipeList -> {
 					final RecipeComparator recipeComparator;

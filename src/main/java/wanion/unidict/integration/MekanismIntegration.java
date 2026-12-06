@@ -9,9 +9,9 @@ package wanion.unidict.integration;
  */
 
 import gnu.trove.set.TIntSet;
-import gnu.trove.set.TLongSet;
+import gnu.trove.set.TIntSet;
 import gnu.trove.set.hash.TIntHashSet;
-import gnu.trove.set.hash.TLongHashSet;
+import gnu.trove.set.hash.TIntHashSet;
 import mekanism.common.recipe.RecipeHandler;
 import mekanism.common.recipe.inputs.InfusionInput;
 import mekanism.common.recipe.inputs.ItemStackInput;
@@ -84,7 +84,7 @@ final class MekanismIntegration extends AbstractIntegrationThread
                 mekanismRecipeIterator.remove();
             }
         } else {
-            final Map<UniResourceContainer, TLongSet> containerKindMap = new IdentityHashMap<>();
+            final Map<UniResourceContainer, TIntSet> containerKindMap = new IdentityHashMap<>();
             for (final Iterator<MachineRecipe<ItemStackInput, ItemStackOutput, ? extends MachineRecipe>> mekanismRecipeIterator = recipes.values().iterator(); mekanismRecipeIterator.hasNext(); )
             {
                 final MachineRecipe<ItemStackInput, ItemStackOutput, ? extends MachineRecipe> mekanismRecipe = mekanismRecipeIterator.next();
@@ -96,10 +96,10 @@ final class MekanismIntegration extends AbstractIntegrationThread
                     mekanismRecipe.recipeOutput.output = outputContainer.getMainEntry(mekanismRecipe.recipeOutput.output.stackSize);
                     continue;
                 }
-                final long kind = inputContainer.kind;
+                final int kind = inputContainer.kind;
                 if (!containerKindMap.containsKey(outputContainer))
-                    containerKindMap.put(outputContainer, new TLongHashSet());
-                final TLongSet kindSet = containerKindMap.get(outputContainer);
+                    containerKindMap.put(outputContainer, new TIntHashSet());
+                final TIntSet kindSet = containerKindMap.get(outputContainer);
                 if (!kindSet.contains(kind)) {
                     kindSet.add(kind);
                     final MachineRecipe<ItemStackInput, ItemStackOutput, ? extends MachineRecipe> correctRecipe = mekanismRecipe.copy();
@@ -148,7 +148,7 @@ final class MekanismIntegration extends AbstractIntegrationThread
                 infusionRecipeIterator.remove();
             }
         } else {
-            final Map<UniResourceContainer, TLongSet> containerKindMap = new IdentityHashMap<>();
+            final Map<UniResourceContainer, TIntSet> containerKindMap = new IdentityHashMap<>();
             for (final Iterator<MachineRecipe<InfusionInput, ItemStackOutput, MetallurgicInfuserRecipe>> infusionRecipeIterator = recipes.values().iterator(); infusionRecipeIterator.hasNext(); )
             {
                 final MachineRecipe<InfusionInput, ItemStackOutput, MetallurgicInfuserRecipe> mekanismRecipe = infusionRecipeIterator.next();
@@ -160,10 +160,10 @@ final class MekanismIntegration extends AbstractIntegrationThread
                     mekanismRecipe.recipeOutput.output = outputContainer.getMainEntry(mekanismRecipe.recipeOutput.output.stackSize);
                     continue;
                 }
-                final long kind = inputContainer.kind;
+                final int kind = inputContainer.kind;
                 if (!containerKindMap.containsKey(outputContainer))
-                    containerKindMap.put(outputContainer, new TLongHashSet());
-                final TLongSet kindSet = containerKindMap.get(outputContainer);
+                    containerKindMap.put(outputContainer, new TIntHashSet());
+                final TIntSet kindSet = containerKindMap.get(outputContainer);
                 if (!kindSet.contains(kind)) {
                     kindSet.add(kind);
                     final MachineRecipe<InfusionInput, ItemStackOutput, MetallurgicInfuserRecipe> correctRecipe = mekanismRecipe.copy();

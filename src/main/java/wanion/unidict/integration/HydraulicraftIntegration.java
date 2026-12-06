@@ -26,9 +26,9 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
 {
     private final ResourceHelper resourceHelper = UniDict.getDependencies().get(ResourceHelper.class);
     private final UniOreDictionary uniOreDictionary = UniDict.getDependencies().get(UniOreDictionary.class);
-    private final long ore = Resource.getKindOfName("ore");
-    private final long chunk = Resource.getKindOfName("chunk");
-    private final long dust = Resource.getKindOfName("dust");
+    private final int ore = Resource.getKindOfName("ore");
+    private final int chunk = Resource.getKindOfName("chunk");
+    private final int dust = Resource.getKindOfName("dust");
 
     HydraulicraftIntegration()
     {

@@ -9,13 +9,11 @@ package wanion.unidict.resource;
  */
 
 import com.google.common.collect.Sets;
-import gnu.trove.map.TLongObjectMap;
+import gnu.trove.map.TIntObjectMap;
 import gnu.trove.map.hash.THashMap;
-import gnu.trove.map.hash.TLongObjectHashMap;
+import gnu.trove.map.hash.TIntObjectHashMap;
 import gnu.trove.set.TIntSet;
-import gnu.trove.set.TLongSet;
 import gnu.trove.set.hash.TIntHashSet;
-import gnu.trove.set.hash.TLongHashSet;
 import cpw.mods.fml.common.registry.GameData;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -41,13 +39,13 @@ import java.util.regex.Pattern;
 
 public final class UniResourceHandler
 {
-    private static final TLongSet kindBlackSet = new TLongHashSet();
+    private static final TIntSet kindBlackSet = new TIntHashSet();
     private static final TIntSet neiItemBlackSet = new TIntHashSet();
     private static boolean hasInit;
     private final Map<String, Resource> apiResourceMap = new THashMap<>();
     private final Map<String, Resource> resourceMap = new THashMap<>();
     private final Dependencies<UniDict.IDependence> dependencies = UniDict.getDependencies();
-    private final long childrenOfMetals;
+    private final TIntSet childrenOfMetals;
 
     private UniResourceHandler()
     {
@@ -69,9 +67,9 @@ public final class UniResourceHandler
                 return new ResourceHandler(Collections.unmodifiableMap(resourceMap));
             }
         });
-        long childrenOfMetals = 0;
+        final TIntSet childrenOfMetals = new TIntHashSet();
         for (final String child : Config.childrenOfMetals)
-            childrenOfMetals += Resource.registerAndGet(child);
+            childrenOfMetals.add(Resource.registerAndGet(child));
         this.childrenOfMetals = childrenOfMetals;
     }
 
@@ -191,9 +189,9 @@ public final class UniResourceHandler
             }
         }
         basicResourceMap.forEach((resourceName, kinds) -> {
-            final TLongObjectMap<UniResourceContainer> kindMap = new TLongObjectHashMap<>();
+            final TIntObjectMap<UniResourceContainer> kindMap = new TIntObjectHashMap<>();
             kinds.forEach(kindName -> {
-                final long kind = Resource.getKindOfName(kindName);
+                final int kind = Resource.getKindOfName(kindName);
                 kindMap.put(kind, new UniResourceContainer(kindName + resourceName, kind));
             });
             apiResourceMap.put(resourceName, new Resource(resourceName, kindMap));
@@ -207,7 +205,7 @@ public final class UniResourceHandler
                     if (OreDictionary.doesOreNameExist(oreDictName))
                         customResource.addChild(new UniResourceContainer(oreDictName, Resource.registerAndGet(kindName), true));
                 });
-                if (!resourceMap.containsKey(resourceName) && customResource.getChildren() != 0)
+                if (!resourceMap.containsKey(resourceName) && !customResource.getChildrenCollection().isEmpty())
                     resourceMap.put(resourceName, customResource);
             });
         }
@@ -338,7 +336,7 @@ public final class UniResourceHandler
         return neiItemBlackSet;
     }
 
-    static TLongSet getKindBlackSet()
+    static TIntSet getKindBlackSet()
     {
         if (kindBlackSet.isEmpty())
             Config.hideInNEIBlackSet.forEach(blackKind -> kindBlackSet.add(Resource.getKindOfName(blackKind)));
