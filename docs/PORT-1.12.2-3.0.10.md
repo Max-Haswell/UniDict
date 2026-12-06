@@ -796,3 +796,27 @@
 | RailCraft / IC2 / Mekanism / TE / IE / Forestry / EnderIO / AE2 / Magneticraft / AbyssalCraft | уже интегрированы у нас | обновить до версий из 3.0.10 |
 
 **Итого по п.15:** из 16 «новых» интеграций 3.0.10 на 1.7.10 реально переносимы **6–7** (Actually Additions, Advanced Rocketry, Blood Magic, Draconic Evolution, TechReborn, IC2 Classic, возможно ASP), остальные — N/A или под вопросом.
+
+## Статус портирования 17 из 20 (обновление 2026-12-06, версия 2.9.30)
+
+| Пункт | Статус | Комментарий |
+|---:|---|---|
+| 1 | готово | kinds → `int`, лимит 64 снят |
+| 2 | готово | конфиг 3.0.10: general/resources/dump/integrations/modules |
+| 3 | готово | `keepOneEntry` + блэклисты, NEI-скрытие |
+| 4 | готово | дампы `config/UniDict/dump/*.txt` |
+| 5 | готово | `specificEntrySorting.json` |
+| 6 | готово | `userOreDictEntries` |
+| 7 | готово | `IntegrationModule.cfg`, `@UniDict.Integration`, `registerIntegration` |
+| 8 | готово | `ModConfigModule` (NuclearCraft, TConstruct) |
+| 9 | готово | `recipeToRemoveList`/`recipeToIgnoreList`/regex/`ignoreModIdRecipes` (по выходу и пакету класса) |
+| 10 | готово | `registerNewCraftingIngredientsAsItemStacks` (`itemStacksOnly`) |
+| 11 | готово | `MekanismRecipeResearcher` для `ShapedMekanismRecipe`/`ShapelessMekanismRecipe` |
+| 12 | условно | IC2 Classic: интеграция включается через IC2 API; отдельный ресёрчер не нужен, пока IC2C держит `ic2.core.AdvRecipe` |
+| 13 | готово | автоскрытие дублей в NEI |
+| 14 | частично | плагин MineTweaker3: `mods.unidict.removeRecipesByKind/removeFurnaceRecipesByKind`. Шаблоны рецептов по kind не переносятся: в 1.7.10 нет реестра рецептов с именами |
+| 15 | заблокировано | нужны jar-ы Actually Additions, Advanced Rocketry, Blood Magic, Draconic Evolution, TechReborn (1.7.10) |
+| 16 | готово | `getKind`, `getResource`, `getResources`, `getResourceHandler`, `getOreEntries`, `getOreMainEntry`, `addItemStackToBlackList`, `addModIdToCraftingIntegrationBlackList`, `addCurrentModToCraftingIntegrationBlackList` |
+| 17 | готово | `matchModVersions`, `UniOreDictionary` |
+
+Совместимость с серверными проектами Max-Haswell — см. `docs/COMPATIBILITY.md`.
