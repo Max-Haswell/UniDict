@@ -65,7 +65,11 @@
 Состояние на 2026-12-06 (ветка `arena/dd5a6d9a-industrial-craft-2`):
 
 - `src/main/java/ic2/api` содержит только `Direction.java`;
-- в `src/main/java/ic2/core` каталога `recipe` ещё нет.
+- в `src/main/java/ic2/core` каталога `recipe` ещё нет;
+- зато появился `ic2/core/BasicMachineRecipeManager.java` — он реализует
+  `IMachineRecipeManagerExt` и по-прежнему отдаёт
+  `Map<IRecipeInput, RecipeOutput> getRecipes()`, то есть машинные рецепты совместимы
+  со старым API, и `IC2Integration` продолжает работать без изменений.
 
 Пока это так, `IC2Integration` работает через старый API (`Recipes.*.getRecipes()`),
 а `IC2CraftingResearcher` подключается только при наличии `ic2.core.AdvRecipe`.
