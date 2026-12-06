@@ -31,8 +31,29 @@ import java.util.Map;
 final class ReflectionUnifier
 {
     private static final int MAX_DEPTH = 2;
+    private static final java.util.List<String[]> EXTRA_REGISTRIES = new java.util.ArrayList<>();
 
     private ReflectionUnifier() {}
+
+    /**
+     * Добавляет реестр рецептов, который нужно унифицировать: используется конфигом
+     * {@code S:reflectiveRecipeRegistries} и {@code UniDictAPI.registerReflectiveRecipeRegistry}.
+     */
+    static synchronized void addRegistry(@Nonnull final String className, @Nonnull final String fieldName)
+    {
+        if (className.isEmpty() || fieldName.isEmpty())
+            return;
+        for (final String[] registry : EXTRA_REGISTRIES)
+            if (registry[0].equals(className) && registry[1].equals(fieldName))
+                return;
+        EXTRA_REGISTRIES.add(new String[]{className, fieldName});
+    }
+
+    @Nonnull
+    static synchronized java.util.List<String[]> extraRegistries()
+    {
+        return new java.util.ArrayList<>(EXTRA_REGISTRIES);
+    }
 
     /**
      * @return сколько ItemStack'ов удалось заменить.

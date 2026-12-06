@@ -16,6 +16,7 @@ import wanion.unidict.Config;
 import wanion.unidict.UniDict;
 import wanion.unidict.UniOreDictionary;
 import wanion.unidict.integration.CraftingIntegration;
+import wanion.unidict.integration.IntegrationModule;
 import wanion.unidict.resource.Resource;
 import wanion.unidict.resource.ResourceHandler;
 
@@ -94,6 +95,16 @@ public class UniDictAPI implements UniDict.IDependence
         final ModContainer modContainer = Loader.instance().activeModContainer();
         if (modContainer != null)
             addModIdToCraftingIntegrationBlackList(modContainer.getModId());
+    }
+
+    /**
+     * Просит UniDict унифицировать реестр рецептов другого мода, который лежит в
+     * статическом поле {@code fieldName} класса {@code className}. Мод при этом
+     * не обязан быть в compile-зависимостях UniDict.
+     */
+    public static void registerReflectiveRecipeRegistry(@Nonnull final String className, @Nonnull final String fieldName)
+    {
+        IntegrationModule.registerReflectiveRecipeRegistry(className, fieldName);
     }
 
     /**

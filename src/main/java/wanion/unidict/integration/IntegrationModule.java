@@ -50,6 +50,15 @@ public final class IntegrationModule extends AbstractModule
             MOD_INTEGRATIONS.add(integrationClass);
     }
 
+    /**
+     * Унифицировать реестр рецептов другого мода через рефлексию: достаточно указать
+     * класс и статическое поле с коллекцией/картой рецептов. Вызывать в preInit.
+     */
+    public static void registerReflectiveRecipeRegistry(@Nonnull final String className, @Nonnull final String fieldName)
+    {
+        ReflectionUnifier.addRegistry(className, fieldName);
+    }
+
     @Override
     protected void init()
     {
@@ -99,6 +108,8 @@ public final class IntegrationModule extends AbstractModule
             manager.add(TechRebornIntegration.class);
         if (Loader.isModLoaded("AWWayofTime") && isEnabled(config, "bloodMagic", bloodMagicIntegration))
             manager.add(BloodMagicIntegration.class);
+
+        manager.add(ReflectiveIntegration.class);
 
         MOD_INTEGRATIONS.forEach(manager::add);
 
