@@ -99,8 +99,10 @@ mods.unidict.newShapelessRecipeTemplate("nugget", 9, ["ingot"]);
 Hydraulicraft, AbyssalCraft, Electrical Age в maven GTNH нет — для них остаются версии
 из `libs/`. IC2, IE и NuclearCraft подтягиваются из релизов наших форков (см. выше).
 
-CodeChickenLib в maven GTNH не публикуется: компиляция идёт с 1.1.3.138 из `libs/`,
-на рантайме версию CCL даёт сама сборка модов.
+CodeChickenLib в maven GTNH не публикуется — с CodeChickenCore 1.5.x он **вшит** в CodeChickenCore
+(`codechicken/lib` внутри jar), поэтому отдельный `CodeChickenLib` из `libs/` в CI удаляется,
+чтобы не было дублей классов. Локальная сборка по-прежнему использует пару
+CodeChickenCore 1.0.7.47 + CodeChickenLib 1.1.3.138.
 
 ## 7. Совместимость
 

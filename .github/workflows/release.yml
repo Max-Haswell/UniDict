@@ -139,6 +139,14 @@ jobs:
               echo "GTNH: $art $ver"
               for f in libs/$pat; do [ -e "$f" ] && rm -fv "$f"; done
               cp -fv "/tmp/$art-$ver-dev.jar" libs/
+              # С CodeChickenCore 1.5.x CodeChickenLib вшит в него (codechicken.lib внутри jar),
+              # поэтому отдельный CodeChickenLib из libs/ убираем — иначе дубли классов.
+              if [ "$art" = "CodeChickenCore" ]; then
+                for f in libs/CodeChickenLib-*; do
+                  if [ -e "$f" ]; then rm -fv "$f"; fi
+                done
+                echo "GTNH: CodeChickenCore $ver содержит codechicken.lib — отдельный CodeChickenLib убран"
+              fi
             else
               echo "::warning title=GTNH deps::$art $ver: dev-jar не скачался, остаётся версия из libs/"
             fi

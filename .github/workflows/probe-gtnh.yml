@@ -59,7 +59,7 @@ jobs:
         include:
           - set: cc-nei
             artifacts: "CodeChickenLib CodeChickenCore NotEnoughItems"
-            remove: "CodeChickenLib-* CodeChickenCore-* NotEnoughItems-*"
+            remove: "CodeChickenLib-* CodeChickenCore-* NotEnoughItems-*"  # CCL вшит в CCC 1.5.x
           - set: enderio
             artifacts: "EnderCore EnderIO"
             remove: "EnderCore-* EnderIO-*"
