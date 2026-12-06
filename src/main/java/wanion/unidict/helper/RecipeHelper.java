@@ -16,8 +16,11 @@ import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraftforge.oredict.ShapedOreRecipe;
 import net.minecraftforge.oredict.ShapelessOreRecipe;
+import wanion.unidict.Config;
 import wanion.unidict.MetaItem;
+import wanion.unidict.UniOreDictionary;
 import wanion.unidict.resource.Resource;
+import wanion.unidict.resource.ResourceHandler;
 import wanion.unidict.resource.UniResourceContainer;
 
 import javax.annotation.Nonnull;
@@ -63,6 +66,37 @@ public final class RecipeHelper
             shape[4 + (2 * i++)] = (object instanceof Integer) ? keyStackMap.get(object) : object;
         }
         return shape;
+    }
+
+    /**
+     * {@code registerNewCraftingIngredientsAsItemStacks}: заменяет OreDict-имя (или список
+     * вариантов) на конкретный «главный» ItemStack, чтобы в NEI не было карусели вариантов.
+     * Если флаг выключен — возвращает вход как есть.
+     */
+    public static Object itemStacksOnly(final Object input, @Nonnull final ResourceHandler resourceHandler)
+    {
+        if (!Config.registerNewCraftingIngredientsAsItemStacks || input == null)
+            return input;
+        if (input instanceof String) {
+            final ItemStack firstEntry = UniOreDictionary.getFirstEntry((String) input);
+            return firstEntry != null ? resourceHandler.getMainItemStack(firstEntry) : input;
+        }
+        if (input instanceof List && !((List<?>) input).isEmpty()) {
+            final Object first = ((List<?>) input).get(0);
+            return first instanceof ItemStack ? resourceHandler.getMainItemStack((ItemStack) first) : input;
+        }
+        return input;
+    }
+
+    @Nonnull
+    public static Object[] itemStacksOnly(@Nonnull final Object[] inputs, @Nonnull final ResourceHandler resourceHandler)
+    {
+        if (!Config.registerNewCraftingIngredientsAsItemStacks)
+            return inputs;
+        final Object[] result = new Object[inputs.length];
+        for (int i = 0; i < inputs.length; i++)
+            result[i] = itemStacksOnly(inputs[i], resourceHandler);
+        return result;
     }
 
     public static void singleWayCompressionRecipe(@Nonnull final List<Resource> smallerAndBiggerResources, final int smaller, final int bigger)

@@ -121,7 +121,7 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
                 }
             }
         }
-        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(newRecipeInputs));
+        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));
     }
 
     @Override
@@ -153,7 +153,7 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
             }
 
         }
-        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(newInputs.toArray()));
+        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newInputs.toArray(), resourceHandler)));
     }
 
     @Override
@@ -184,7 +184,7 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
                     newInputs.add(resourceHandler.getMainItemStack((ItemStack) recipeInput));
             }
         }
-        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), newInputs.toArray());
+        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(newInputs.toArray(), resourceHandler));
     }
 
     @Override
@@ -210,6 +210,6 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
                 }
             }
         }
-        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), newInputs.toArray());
+        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(newInputs.toArray(), resourceHandler));
     }
 }

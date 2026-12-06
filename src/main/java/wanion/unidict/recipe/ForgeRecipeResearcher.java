@@ -83,7 +83,7 @@ public final class ForgeRecipeResearcher implements IRecipeResearcher<ShapedOreR
             final String bufferOreName = input != null ? input instanceof List ? uniOreDictionary.getName(input) : input instanceof ItemStack ? resourceHandler.getContainerName((ItemStack) input) : null : null;
             newRecipeInputs[i] = input != null ? bufferOreName != null ? bufferOreName : input : null;
         }
-        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(newRecipeInputs));
+        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));
     }
 
     @SuppressWarnings("unchecked")
@@ -98,7 +98,7 @@ public final class ForgeRecipeResearcher implements IRecipeResearcher<ShapedOreR
             final String bufferOreName = input != null ? input instanceof List ? uniOreDictionary.getName(input) : input instanceof ItemStack ? resourceHandler.getContainerName((ItemStack) input) : null : null;
             newRecipeInputs[i] = input != null ? bufferOreName != null ? bufferOreName : input : null;
         }
-        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(newRecipeInputs));
+        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));
     }
 
     @SuppressWarnings("unchecked")
@@ -116,7 +116,7 @@ public final class ForgeRecipeResearcher implements IRecipeResearcher<ShapedOreR
                     inputs.add(object);
             }
         });
-        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), inputs.toArray());
+        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(inputs.toArray(), resourceHandler));
     }
 
     @SuppressWarnings("unchecked")
@@ -134,6 +134,6 @@ public final class ForgeRecipeResearcher implements IRecipeResearcher<ShapedOreR
                     inputs.add(object);
             }
         }
-        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), inputs.toArray());
+        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(inputs.toArray(), resourceHandler));
     }
 }

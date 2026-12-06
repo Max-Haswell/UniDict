@@ -78,7 +78,7 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
                 newRecipeInputs[x * 3 + y] = bufferOreName != null ? bufferOreName : input;
             }
         }
-        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(newRecipeInputs));
+        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));
     }
 
     @SuppressWarnings("unchecked")
@@ -91,7 +91,7 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
         String bufferOreName;
         for (int i = 0; i < recipeInputs.size(); i++)
             newRecipeInputs[i] = (bufferOreName = resourceHandler.getContainerName(recipeInputs.get(i))) != null ? bufferOreName : recipeInputs.get(i);
-        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(newRecipeInputs));
+        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));
     }
 
     @SuppressWarnings("unchecked")
@@ -106,7 +106,7 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
                 inputs.add((bufferOreName = uniOreDictionary.getName(itemStack)) != null ? bufferOreName : itemStack);
             }
         });
-        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), inputs.toArray());
+        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(inputs.toArray(), resourceHandler));
     }
 
     @Override
@@ -120,6 +120,6 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
                 inputs.add((bufferOreName = uniOreDictionary.getName(itemStack)) != null ? bufferOreName : itemStack);
             }
         }
-        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), inputs.toArray());
+        return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(inputs.toArray(), resourceHandler));
     }
 }
