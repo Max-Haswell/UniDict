@@ -28,6 +28,7 @@ import wanion.unidict.resource.ResourceHandler;
 import wanion.unidict.resource.UniResourceContainer;
 
 import javax.annotation.Nonnull;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -49,13 +50,18 @@ import java.util.Set;
  * <pre>
  * mods.unidict.newShapedRecipeTemplate("block", 1, [["ingot","ingot","ingot"],["ingot","ingot","ingot"],["ingot","ingot","ingot"]]);
  * mods.unidict.newShapelessRecipeTemplate("nugget", 9, ["ingot"]);
+ * // конкретный предмет тоже можно: он будет заменён на «главный» из ресурса
+ * mods.unidict.newShapelessRecipeTemplate("gear", 1, ["ingot", <item:minecraft:diamond>]);
  * </pre>
- * В отличие от 1.12.2, ячейки могут содержать только имена kind'ов (без конкретных
- * предметов): рецепт создаётся для каждого ресурса, у которого есть все эти kind'и.
+ * Ячейки: имя kind'а ("ingot"), OreDict-имя ("oreIron"), или предмет CT
+ * (`<item:...>` / `<oredict:...>`). Рецепт создаётся для каждого ресурса, у которого
+ * есть все использованные kind'и; конкретные предметы заменяются на «главные».
  */
 @ZenClass("mods.unidict")
 public final class UniDictCraftTweakerPlugin
 {
+    private static final Object MISSING = new Object();
+    private static ResourceHandler cachedHandler;
     private static final List<KindRemoval> CRAFTING_REMOVALS = new ArrayList<>();
     private static final List<KindRemoval> FURNACE_REMOVALS = new ArrayList<>();
     private static final List<ShapedTemplate> SHAPED_TEMPLATES = new ArrayList<>();
@@ -110,13 +116,13 @@ public final class UniDictCraftTweakerPlugin
     }
 
     @ZenMethod
-    public static void newShapedRecipeTemplate(@Nonnull final String outputKind, final int outputSize, @Nonnull final String[][] inputs)
+    public static void newShapedRecipeTemplate(@Nonnull final String outputKind, final int outputSize, @Nonnull final Object[][] inputs)
     {
         MineTweakerAPI.apply(new ShapedTemplate(outputKind, outputSize, inputs));
     }
 
     @ZenMethod
-    public static void newShapelessRecipeTemplate(@Nonnull final String outputKind, final int outputSize, @Nonnull final String[] inputs)
+    public static void newShapelessRecipeTemplate(@Nonnull final String outputKind, final int outputSize, @Nonnull final Object[] inputs)
     {
         MineTweakerAPI.apply(new ShapelessTemplate(outputKind, outputSize, inputs));
     }
@@ -128,32 +134,66 @@ public final class UniDictCraftTweakerPlugin
     }
 
     /**
-     * Собирает список kind'ов, которые участвуют в шаблоне; {@code 0} в результате —
-     * неизвестный kind, вызывающий должен отказаться от шаблона.
+     * Ссылка на {@code ResourceHandler} кэшируется: после {@code loadComplete} UniDict
+     * освобождает зависимости, а скрипты CraftTweaker могут применяться позже.
+     */
+    private static ResourceHandler getHandler()
+    {
+        if (cachedHandler == null)
+            cachedHandler = UniDict.getResourceHandler();
+        return cachedHandler;
+    }
+
+    /** {@code MCItemStack#getInternal()} — предмет внутри ZenScript-значения. */
+    private static Object internalOf(@Nonnull final Object cell)
+    {
+        try {
+            return cell.getClass().getMethod("getInternal").invoke(cell);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    /** {@code MCOreDictEntry#getName()} — имя OreDict-записи. */
+    private static String oreNameOf(@Nonnull final Object cell)
+    {
+        try {
+            final Object name = cell.getClass().getMethod("getName").invoke(cell);
+            return name instanceof String && !((String) name).isEmpty() ? (String) name : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Превращает ячейку шаблона в вход конкретного ресурса:
+     * kind-имя → имя записи ресурса, строка-не-kind → OreDict-имя,
+     * {@code <item:...>} → «главный» предмет ресурса.
+     *
+     * @return {@link #MISSING}, если у ресурса нет нужного kind'а — рецепт для него не создаётся.
      */
     @Nonnull
-    private static Set<Integer> collectKinds(@Nonnull final String outputKind, @Nonnull final String[] inputKinds, @Nonnull final int[] outputKindId)
+    private static Object resolveCell(final Object cell, @Nonnull final Resource resource, final ResourceHandler handler)
     {
-        final Set<Integer> kinds = new LinkedHashSet<>();
-        final int id = Resource.getKindFromName(outputKind);
-        if (id == 0) {
-            MineTweakerAPI.logError("[UniDict] Unknown kind in recipe template: \"" + outputKind + "\"");
-            return kinds;
+        if (cell == null)
+            return null;
+        if (cell instanceof String) {
+            final String value = (String) cell;
+            if (value.isEmpty())
+                return null;
+            final int kind = Resource.getKindFromName(value);
+            if (kind == 0)
+                return value;
+            final UniResourceContainer container = resource.getChild(kind);
+            return container != null ? container.name : MISSING;
         }
-        outputKindId[0] = id;
-        kinds.add(id);
-        for (final String inputKind : inputKinds) {
-            if (inputKind == null || inputKind.isEmpty())
-                continue;
-            final int inputKindId = Resource.getKindFromName(inputKind);
-            if (inputKindId == 0) {
-                MineTweakerAPI.logError("[UniDict] Unknown kind in recipe template: \"" + inputKind + "\"");
-                kinds.clear();
-                return kinds;
-            }
-            kinds.add(inputKindId);
+        final Object internal = internalOf(cell);
+        if (internal instanceof ItemStack) {
+            final ItemStack itemStack = (ItemStack) internal;
+            return handler != null ? handler.getMainItemStack(itemStack) : itemStack;
         }
-        return kinds;
+        final String oreName = oreNameOf(cell);
+        return oreName != null ? oreName : MISSING;
     }
 
     private static void applyShapedTemplate(@Nonnull final ShapedTemplate template)
@@ -164,30 +204,33 @@ public final class UniDictCraftTweakerPlugin
         final UniDictAPI api = UniDict.getAPI();
         if (api == null)
             return;
-        final List<String> inputs = new ArrayList<>(9);
-        for (int y = 0; y < 3; y++)
-            for (int x = 0; x < 3; x++)
-                inputs.add(template.inputs != null && y < template.inputs.length && template.inputs[y] != null && x < template.inputs[y].length ? template.inputs[y][x] : null);
-        final int[] outputKindId = new int[1];
-        final Set<Integer> kinds = collectKinds(template.outputKind, inputs.toArray(new String[0]), outputKindId);
-        if (kinds.isEmpty())
+        final int outputKindId = Resource.getKindFromName(template.outputKind);
+        if (outputKindId == 0) {
+            MineTweakerAPI.logError("[UniDict] Unknown output kind in recipe template: \"" + template.outputKind + "\"");
             return;
+        }
+        final ResourceHandler handler = getHandler();
         int created = 0;
         for (final Resource resource : api.resources) {
-            if (!hasAllKinds(resource, kinds))
-                continue;
-            final Object[] concrete = new Object[9];
-            for (int i = 0; i < 9; i++) {
-                final String kindName = inputs.get(i);
-                if (kindName == null || kindName.isEmpty())
-                    continue;
-                concrete[i] = resource.getChild(Resource.getKindFromName(kindName)).name;
-            }
-            final UniResourceContainer outputContainer = resource.getChild(outputKindId[0]);
+            final UniResourceContainer outputContainer = resource.getChild(outputKindId);
             if (outputContainer == null)
                 continue;
-            final ItemStack output = outputContainer.getMainEntry();
-            output.stackSize = clampSize(template.outputSize, output);
+            final Object[] concrete = new Object[9];
+            boolean skip = false;
+            for (int y = 0; y < 3 && !skip; y++) {
+                for (int x = 0; x < 3; x++) {
+                    final Object cell = template.inputs != null && y < template.inputs.length && template.inputs[y] != null && x < template.inputs[y].length ? template.inputs[y][x] : null;
+                    final Object resolved = resolveCell(cell, resource, handler);
+                    if (resolved == MISSING) {
+                        skip = true;
+                        break;
+                    }
+                    concrete[y * 3 + x] = resolved;
+                }
+            }
+            if (skip)
+                continue;
+            final ItemStack output = outputContainer.getMainEntry(clampSize(template.outputSize, outputContainer.getMainEntry()));
             RecipeHelper.recipes.add(new ShapedOreRecipe(output, RecipeHelper.rawShapeToShape(concrete)));
             created++;
         }
@@ -202,39 +245,37 @@ public final class UniDictCraftTweakerPlugin
         final UniDictAPI api = UniDict.getAPI();
         if (api == null)
             return;
-        final List<String> inputs = new ArrayList<>();
-        if (template.inputs != null)
-            for (final String input : template.inputs)
-                if (input != null && !input.isEmpty())
-                    inputs.add(input);
-        final int[] outputKindId = new int[1];
-        final Set<Integer> kinds = collectKinds(template.outputKind, inputs.toArray(new String[0]), outputKindId);
-        if (kinds.isEmpty())
+        final int outputKindId = Resource.getKindFromName(template.outputKind);
+        if (outputKindId == 0) {
+            MineTweakerAPI.logError("[UniDict] Unknown output kind in recipe template: \"" + template.outputKind + "\"");
             return;
+        }
+        final ResourceHandler handler = getHandler();
         int created = 0;
         for (final Resource resource : api.resources) {
-            if (!hasAllKinds(resource, kinds))
-                continue;
-            final Object[] concrete = new Object[inputs.size()];
-            for (int i = 0; i < inputs.size(); i++)
-                concrete[i] = resource.getChild(Resource.getKindFromName(inputs.get(i))).name;
-            final UniResourceContainer outputContainer = resource.getChild(outputKindId[0]);
+            final UniResourceContainer outputContainer = resource.getChild(outputKindId);
             if (outputContainer == null)
                 continue;
-            final ItemStack output = outputContainer.getMainEntry();
-            output.stackSize = clampSize(template.outputSize, output);
-            RecipeHelper.recipes.add(new ShapelessOreRecipe(output, concrete));
+            final List<Object> concrete = new ArrayList<>();
+            boolean skip = false;
+            if (template.inputs != null) {
+                for (final Object cell : template.inputs) {
+                    final Object resolved = resolveCell(cell, resource, handler);
+                    if (resolved == MISSING) {
+                        skip = true;
+                        break;
+                    }
+                    if (resolved != null)
+                        concrete.add(resolved);
+                }
+            }
+            if (skip || concrete.isEmpty())
+                continue;
+            final ItemStack output = outputContainer.getMainEntry(clampSize(template.outputSize, outputContainer.getMainEntry()));
+            RecipeHelper.recipes.add(new ShapelessOreRecipe(output, concrete.toArray()));
             created++;
         }
         MineTweakerAPI.logInfo("[UniDict] Created " + created + " shapeless recipes from template for kind \"" + template.outputKind + "\".");
-    }
-
-    private static boolean hasAllKinds(@Nonnull final Resource resource, @Nonnull final Set<Integer> kinds)
-    {
-        for (final int kind : kinds)
-            if (!resource.hasChild(kind))
-                return false;
-        return true;
     }
 
     private static boolean matches(@Nonnull final ResourceHandler resourceHandler, final ItemStack output, @Nonnull final KindRemoval removal)
@@ -299,10 +340,10 @@ public final class UniDictCraftTweakerPlugin
     {
         private final String outputKind;
         private final int outputSize;
-        private final String[][] inputs;
+        private final Object[][] inputs;
         private boolean applied = false;
 
-        private ShapedTemplate(@Nonnull final String outputKind, final int outputSize, final String[][] inputs)
+        private ShapedTemplate(@Nonnull final String outputKind, final int outputSize, final Object[][] inputs)
         {
             this.outputKind = outputKind;
             this.outputSize = outputSize;
@@ -349,10 +390,10 @@ public final class UniDictCraftTweakerPlugin
     {
         private final String outputKind;
         private final int outputSize;
-        private final String[] inputs;
+        private final Object[] inputs;
         private boolean applied = false;
 
-        private ShapelessTemplate(@Nonnull final String outputKind, final int outputSize, final String[] inputs)
+        private ShapelessTemplate(@Nonnull final String outputKind, final int outputSize, final Object[] inputs)
         {
             this.outputKind = outputKind;
             this.outputSize = outputSize;
