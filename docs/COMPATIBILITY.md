@@ -36,3 +36,39 @@
 3. Когда форк закончит перенос на `ic2.core.recipe.*` и `getRecipeMap()` — нужен
    отдельный ресёрчер под 1.12.2-API; это отдельная задача, отслеживается в
    `docs/PORT-1.12.2-3.0.10.md` (пункт 12).
+
+## Интеграции №15 из 3.0.10 без dev-jar (рефлексия)
+
+В `libs/` нет jar-ов этих модов, поэтому интеграции работают через рефлексию
+(`ReflectionUnifier`): находят статический реестр рецептов по имени класса и поля,
+заменяют `ItemStack` на «главный» предмет ресурса. Если мод поменял API — интеграция
+молча пропускает шаг (в debug-логе пишется, какого поля не нашлось), падений нет.
+
+| Мод | ModID | Что унифицируется |
+|---|---|---|
+| Actually Additions | `ActuallyAdditions` | `ActuallyAdditionsAPI`: `crusherRecipes`, `ballOfFurReturnItems`, `treasureChestLoot`, `reconstructorLensNoneRecipes`, `coffeeMachineIngredients` |
+| TechReborn | `TechReborn` | `RecipeHandler.recipeList` (все машинные рецепты, поля `inputs`/`outputs`) |
+| Blood Magic | `AWWayofTime` | `AltarRecipeRegistry.altarRecipes`/`orbMap`, `AlchemyRecipeRegistry.recipes`, `BindingRegistry.bindingRecipes` |
+
+Не поддерживаются осознанно (проверено по исходникам 1.7.10-веток):
+
+- **Draconic Evolution** — в ветке `1.7.10` нет отдельного класса/реестра fusion-рецептов
+  (`grep -i fusion` по дереву даёт только `ShapedOreEnergyRecipe`), рецепты заданы иначе;
+- **Advanced Rocketry** — машинные рецепты регистрируются через `RecipesMachine` из
+  библиотеки, которой нет в репозитории мода (в ветке `MC1.7` есть только `util/RecipeHandler`).
+
+Включаются/выключаются в `config/UniDict/UniDict.cfg`, категория `reflectionIntegrations`
+(`actuallyAdditions`, `techReborn`, `bloodMagic`) и в `config/UniDict/IntegrationModule.cfg`.
+
+## Слежение за форком IC2
+
+Состояние на 2026-12-06 (ветка `arena/dd5a6d9a-industrial-craft-2`):
+
+- `src/main/java/ic2/api` содержит только `Direction.java`;
+- в `src/main/java/ic2/core` каталога `recipe` ещё нет.
+
+Пока это так, `IC2Integration` работает через старый API (`Recipes.*.getRecipes()`),
+а `IC2CraftingResearcher` подключается только при наличии `ic2.core.AdvRecipe`.
+Как только в форке появятся `ic2.core.recipe.AdvRecipe` и `Recipes.getRecipeMap()`,
+UniDict запишет в лог `IC2 uses the 1.12.2 package layout` — это сигнал, что нужен
+ресёрчер под 1.12.2-API (пункт 12 в `docs/PORT-1.12.2-3.0.10.md`).
