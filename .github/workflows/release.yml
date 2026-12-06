@@ -11,6 +11,10 @@ on:
         description: 'Опубликовать GitHub Release (снять галочку — только собрать)'
         type: boolean
         default: true
+      latest_deps:
+        description: 'Перед сборкой обновить зависимости до последних версий (GTNH maven + релизы форков)'
+        type: boolean
+        default: true
 
 # Для создания тега и релиза от имени GITHUB_TOKEN.
 permissions:
@@ -55,104 +59,21 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
-      # API-артефакт форка IC2 (Max-Haswell/Industrial-Craft-2): если он доступен,
-      # UniDict компилируется против реального API форка, а не против старого 2.2.823.
-      # Шаг необязательный: при недоступности остаётся jar из libs/.
-      - name: API форка IC2 (необязательно)
+      # Свежие версии модов перед каждой релизной сборкой.
+      # Логика — в .github/scripts/refresh-deps.sh:
+      #   * maven GTNH (nexus.gtnewhorizons.com/repository/public) — NEI, CodeChickenCore
+      #     (в него с 1.5.x вшит CodeChickenLib), EnderIO/EnderCore, Forestry, Railcraft,
+      #     Tinkers' Construct/Mantle, AE2;
+      #   * релизы наших форков — IC2 (api-jar), Immersive Engineering, NuclearCraft;
+      #   * для модов без источника (CoFH/Thermal, Mekanism, Foundry, FSP, Magneticraft,
+      #     Hydraulicraft, AbyssalCraft, Electrical Age) остаются версии из libs/.
+      # Любая проблема скачивания → ::warning:: и откат на libs/, сборка продолжается.
+      # Таблица «Мод | Было | Стало | Источник» уходит в Summary сборки.
+      - name: Свежие версии зависимостей
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.latest_deps }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -o pipefail
-          TAG="$(gh api repos/Max-Haswell/Industrial-Craft-2/releases/latest --jq .tag_name 2>/dev/null || true)"
-          if [ -z "$TAG" ]; then
-            echo "::warning::Не удалось определить последний релиз форка IC2 — сборка на jar из libs/"
-            exit 0
-          fi
-          gh release download "$TAG" -R Max-Haswell/Industrial-Craft-2 -p 'Industrial.Craft.2-*-api.jar' -D libs/ || true
-          if ls libs/Industrial.Craft.2-*-api.jar >/dev/null 2>&1; then
-            echo "API форка IC2: $(ls libs/Industrial.Craft.2-*-api.jar) (релиз $TAG)"
-          else
-            echo "::warning::API-артефакт форка IC2 ($TAG) не скачан — сборка на старом industrialcraft-2 из libs/"
-          fi
-
-      # Release-сборки наших форков Immersive Engineering и NuclearCraft:
-      # dev-jar они не публикуют, но release-jar компилируется (проверено «Probe GTNH deps»:
-      # наборы fork-ie и fork-nc зелёные). Шаг необязательный.
-      - name: Версии из форков IE и NuclearCraft (необязательно)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set +e
-          for spec in "Max-Haswell/Immersive-Engineering:Immersive.Engineering-*-client.jar:ImmersiveEngineering-*" \
-                      "Max-Haswell/Nuclear-Craft:NuclearCraft-*-client.jar:NuclearCraft-*"; do
-            repo="${spec%%:*}"; rest="${spec#*:}"; pattern="${rest%%:*}"; old="${rest#*:}"
-            TAG=$(gh api "repos/$repo/releases/latest" --jq .tag_name 2>/dev/null)
-            if [ -z "$TAG" ]; then
-              echo "::warning title=Форки::$repo: нет релиза, остаётся версия из libs/"
-              continue
-            fi
-            rm -rf /tmp/fork && mkdir -p /tmp/fork
-            gh release download "$TAG" -R "$repo" -p "$pattern" -D /tmp/fork || true
-            jar=$(ls -1 /tmp/fork/*.jar 2>/dev/null | head -1)
-            if [ -n "$jar" ] && [ "$(stat -c%s "$jar")" -gt 10000 ]; then
-              echo "форк: $repo $TAG → $(basename "$jar")"
-              for f in libs/$old; do [ -e "$f" ] && rm -fv "$f"; done
-              cp -fv "$jar" libs/
-            else
-              echo "::warning title=Форки::$repo $TAG: ассет не скачался, остаётся версия из libs/"
-            fi
-          done
-          echo "--- итоговые версии форков ---"
-          ls -1 libs/ | grep -iE "ImmersiveEngineering|NuclearCraft" || true
-
-      # Свежие версии модов из maven GTNH (nexus.gtnewhorizons.com, репозиторий public:
-      # maven.gtnewhorizons.com отдаёт 525). Проверено workflow «Probe GTNH deps»:
-      # все наборы компилируются. Шаг необязательный — при любой проблеме остаются
-      # закреплённые версии из libs/.
-      - name: Свежие зависимости GTNH (необязательно)
-        shell: bash
-        run: |
-          set +e
-          MAVEN=https://nexus.gtnewhorizons.com/repository/public
-          G=com/github/GTNewHorizons
-          # артефакт:шаблон старых jar в libs
-          SETS="CodeChickenCore:CodeChickenCore-* NotEnoughItems:NotEnoughItems-* \
-                EnderCore:EnderCore-* EnderIO:EnderIO-* \
-                ForestryMC:forestry_* Railcraft:Railcraft_* \
-                TinkersConstruct:TConstruct-* Mantle:Mantle-* \
-                Applied-Energistics-2-Unofficial:appliedenergistics2-*"
-          for pair in $SETS; do
-            art="${pair%%:*}"; pat="${pair#*:}"
-            meta=$(curl -fsSL -m 45 "$MAVEN/$G/$art/maven-metadata.xml" 2>/dev/null)
-            if [ -z "$meta" ]; then
-              echo "::warning title=GTNH deps::$art: нет maven-metadata.xml, остаётся версия из libs/"
-              continue
-            fi
-            ver=$(printf '%s' "$meta" | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' | head -1)
-            if [ -z "$ver" ]; then
-              ver=$(printf '%s' "$meta" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p' | head -1)
-            fi
-            url="$MAVEN/$G/$art/$ver/$art-$ver-dev.jar"
-            if curl -fsSL -m 300 -o "/tmp/$art-$ver-dev.jar" "$url" 2>/dev/null \
-               && [ "$(stat -c%s "/tmp/$art-$ver-dev.jar")" -gt 10000 ]; then
-              echo "GTNH: $art $ver"
-              for f in libs/$pat; do [ -e "$f" ] && rm -fv "$f"; done
-              cp -fv "/tmp/$art-$ver-dev.jar" libs/
-              # С CodeChickenCore 1.5.x CodeChickenLib вшит в него (codechicken.lib внутри jar),
-              # поэтому отдельный CodeChickenLib из libs/ убираем — иначе дубли классов.
-              if [ "$art" = "CodeChickenCore" ]; then
-                for f in libs/CodeChickenLib-*; do
-                  if [ -e "$f" ]; then rm -fv "$f"; fi
-                done
-                echo "GTNH: CodeChickenCore $ver содержит codechicken.lib — отдельный CodeChickenLib убран"
-              fi
-            else
-              echo "::warning title=GTNH deps::$art $ver: dev-jar не скачался, остаётся версия из libs/"
-            fi
-          done
-          echo "--- итоговые версии ---"
-          ls -1 libs/ | grep -iE "CodeChicken|NotEnoughItems|Ender| forestry_|Railcraft_|TConstruct|Mantle|appliedenergistics" || true
+        run: bash .github/scripts/refresh-deps.sh
 
       - name: Релизная сборка
         run: |
