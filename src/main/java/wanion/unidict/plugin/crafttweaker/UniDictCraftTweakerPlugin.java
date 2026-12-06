@@ -140,9 +140,10 @@ public final class UniDictCraftTweakerPlugin
         if (resourceHandler == null)
             return;
         int removed = 0;
-        final Iterator<? extends Map.Entry<?, ?>> iterator = FurnaceRecipes.instance().getSmeltingList().entrySet().iterator();
+        final Map smeltingList = FurnaceRecipes.instance().getSmeltingList();
+        final Iterator iterator = smeltingList.entrySet().iterator();
         while (iterator.hasNext()) {
-            final Map.Entry<?, ?> entry = iterator.next();
+            final Map.Entry entry = (Map.Entry) iterator.next();
             if (entry.getValue() instanceof ItemStack && matches(resourceHandler, (ItemStack) entry.getValue(), removal)) {
                 iterator.remove();
                 removed++;

@@ -70,7 +70,7 @@ jobs:
           { tail -n 40 build.log 2>/dev/null || echo "build.log отсутствует"; } >> "$GITHUB_STEP_SUMMARY"
           # Все ошибки компиляции одной строкой: у check-run лимит на 10 аннотаций,
           # поэтому хвост лога бесполезен, а список javac-ошибок — то, что нужно.
-          ERRORS="$(grep -E 'error:|error;' build.log 2>/dev/null | head -12 | tr '\n' '|')"
+          ERRORS="$(grep -A3 -E 'error:|error;' build.log 2>/dev/null | head -24 | tr '\n' '|')"
           if [ -n "$ERRORS" ]; then
             printf '::error title=javac::%s\n' "$ERRORS"
           else
