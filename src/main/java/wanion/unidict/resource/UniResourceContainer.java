@@ -78,7 +78,7 @@ public final class UniResourceContainer
             hashes = MetaItem.getArray(entries);
             if (autoHideInNEI)
                 removeBadEntriesFromNEI();
-            if (keepOneEntry)
+            if (keepOneEntry && isKeepOneEntryAllowed())
                 keepOneEntry();
         }
         return updated = true;
@@ -87,6 +87,14 @@ public final class UniResourceContainer
     int[] getHashes()
     {
         return hashes;
+    }
+
+    private boolean isKeepOneEntryAllowed()
+    {
+        final String kindName = Resource.getNameOfKind(kind);
+        return keepOneEntryBlackListsAsWhiteLists
+                ? keepOneEntryEntryBlackSet.contains(name) || keepOneEntryKindBlackSet.contains(kindName)
+                : !keepOneEntryEntryBlackSet.contains(name) && !keepOneEntryKindBlackSet.contains(kindName);
     }
 
     private void keepOneEntry()
@@ -103,11 +111,14 @@ public final class UniResourceContainer
 
     private void removeBadEntriesFromNEI()
     {
-        if (entries.size() > 1)
-            if (Config.keepOneEntry)
-                entries.subList(1, entries.size()).forEach(NEIHelper::hide);
-            else if (!UniResourceHandler.getKindBlackSet().contains(kind))
-                entries.subList(1, entries.size()).forEach(NEIHelper::hide);
+        if (entries.size() <= 1)
+            return;
+        if (UniResourceHandler.getKindBlackSet().contains(kind))
+            return;
+        // если entry/kind исключены из keepOneEntry, то по конфигу их можно не прятать
+        if (Config.keepOneEntry && Config.keepOneEntryDisableHideFromNEI && !isKeepOneEntryAllowed())
+            return;
+        entries.subList(1, entries.size()).forEach(NEIHelper::hide);
     }
 
     public Comparator<ItemStack> getComparator()

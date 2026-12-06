@@ -28,8 +28,12 @@ import static wanion.unidict.common.Reference.SLASH;
 
 public final class Config
 {
+    // Версия формата конфига. НЕ привязана к версии мода: иначе каждое обновление
+    // удаляло бы пользовательский конфиг (см. init()).
+    private static final String CONFIG_VERSION = "2.9.2";
+
     // config
-    private static final Configuration config = new Configuration(new File("." + SLASH + "config" + SLASH + Reference.MOD_NAME + ".cfg"), Reference.MOD_VERSION);
+    private static final Configuration config = new Configuration(new File("." + SLASH + "config" + SLASH + Reference.MOD_NAME + ".cfg"), CONFIG_VERSION);
 
     // ensure mod loaded
     public static boolean forestry;
@@ -42,10 +46,18 @@ public final class Config
     public static final boolean keepOneEntry = config.getBoolean("keepOneEntry", general, false, "keep only one entry per ore dict entry?");
     public static final boolean libraryMode = config.getBoolean("libraryMode", general, false, "Enable this if you have mods that depend on UniDict but you don't like the unification.");
     public static final List<String> itemStacksNamesToIgnore = Arrays.asList(config.getStringList("itemStacksNamesToIgnore", general, new String[]{}, "ItemStacks that you want to be ignored/not unified.\nExample Format: minecraft:iron_ingot#0"));
+    public static final List<String> userOreDictEntries = Arrays.asList(config.getStringList("userOreDictEntries", general, new String[]{}, "This allows the user to add/remove entries before the unification happens.\n\nFormat to add entries to the OreDictionary:\nweirdStone+minecraft:stone#1\nFormat to remove entries from the OreDictionary:\nweirdStone-minecraft:stone#1"));
     // наполняется через API в рантайме (см. UniDictAPI#addItemStackToBlackList)
     public static final List<ItemStack> itemStacksToIgnore = new ArrayList<>();
-    public static final boolean inputReplacement = config.getBoolean("inputReplacement", general, false, "Enabling this will remove all non-standard items as input.\nNote: this will only affect machines that doesn't use OreDictionary.");
+    public static final boolean inputReplacement = config.getBoolean("inputReplacement", general, false, "DEPRECATED: use the \"inputReplacement\" category (furnace / mekanism).\nEnabling this will remove all non-standard items as input.");
+    private static final String inputReplacementCategory = "inputReplacement";
+    public static final boolean inputReplacementFurnace = config.getBoolean("furnace", inputReplacementCategory, inputReplacement, "Enabling this will remove all non-standard items from the inputs of the Furnace.");
+    public static final boolean inputReplacementMekanism = config.getBoolean("mekanism", inputReplacementCategory, inputReplacement, "Enabling this will remove all non-standard items from the inputs of Mekanism Machine Recipes.");
     public static final Set<String> keepOneEntryModBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("keepOneEntryModBlackList", Configuration.CATEGORY_GENERAL, new String[]{}, "mods listed here will be blacklisted in keepOneEntry.\nmust be the exact modID."))));
+    public static final Set<String> keepOneEntryKindBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("keepOneEntryKindBlackList", general, new String[]{}, "kinds listed here will be blacklisted in keepOneEntry.\nmust be the exact kind name."))));
+    public static final Set<String> keepOneEntryEntryBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("keepOneEntryEntryBlackList", general, new String[]{}, "entries listed here will be blacklisted in keepOneEntry.\nmust be the exact entry name."))));
+    public static final boolean keepOneEntryBlackListsAsWhiteLists = config.getBoolean("keepOneEntryBlackListsAsWhiteLists", general, false, "enable this if you want the keepOneEntry blacklists to became whitelists.\nnote: this doesn't apply for \"S:keepOneEntryModBlackList\"");
+    public static final boolean keepOneEntryDisableHideFromNEI = config.getBoolean("keepOneEntryDisableHideFromNEI", general, false, "entries blacklisted from keepOneEntry will not be hidden in NEI if enabled.");
     public static boolean autoHideInNEI;
     public static final Set<String> hideInNEIBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("autoHideInNEIBlackList", general, new String[]{"ore"}, "put here things that you don't want to hide in NEI.\nonly works if keepOneEntry is false."))));
     public static final boolean kindDebugMode = config.getBoolean("kindDebugMode", general, false, "Enable this to keep track of all the kinds.\nthe output will be in logs folder.");
@@ -87,10 +99,10 @@ public final class Config
 
     static void init()
     {
-        boolean deleted = false;
         try {
-            if (!config.getDefinedConfigVersion().equals(config.getLoadedConfigVersion()))
-                deleted = config.getConfigFile().delete();
+            // Конфиг больше не удаляется при смене версии: все изменения формата
+            // аддитивные, а прежнее поведение стирало пользовательские настройки
+            // при каждом обновлении мода.
 
             // ensure mod loaded
             forestry = isModLoaded("Forestry");
@@ -121,7 +133,7 @@ public final class Config
         } catch (Exception e) {
             UniDict.getLogger().info("Something went wrong on " + config.getConfigFile() + "loading. " + e);
         }
-        if (config.hasChanged() || deleted)
+        if (config.hasChanged())
             config.save();
     }
 

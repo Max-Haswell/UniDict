@@ -14,6 +14,10 @@ import gnu.trove.map.hash.THashMap;
 import gnu.trove.map.hash.TLongObjectHashMap;
 import gnu.trove.set.TLongSet;
 import gnu.trove.set.hash.TLongHashSet;
+import cpw.mods.fml.common.registry.GameData;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.OreDictionary;
 import org.apache.commons.lang3.text.WordUtils;
 import wanion.unidict.Config;
@@ -93,7 +97,57 @@ public final class UniResourceHandler
     {
         if (Config.libraryMode)
             return;
+        customEntries();
         createResources();
+    }
+
+    /**
+     * Применяет {@code userOreDictEntries} до построения ресурсов:
+     * {@code oreName+modid:item#meta} добавляет запись, {@code oreName-modid:item#meta} удаляет.
+     */
+    private void customEntries()
+    {
+        for (final String customEntry : Config.userOreDictEntries) {
+            if (customEntry == null || customEntry.isEmpty())
+                continue;
+            final int plusSeparator = customEntry.indexOf('+');
+            final int minusSeparator = customEntry.indexOf('-');
+            if (plusSeparator > 0) {
+                final ItemStack itemStack = parseItemStack(customEntry.substring(plusSeparator + 1));
+                if (itemStack != null)
+                    OreDictionary.registerOre(customEntry.substring(0, plusSeparator), itemStack);
+            } else if (minusSeparator > 0) {
+                final String oreName = customEntry.substring(0, minusSeparator);
+                final ItemStack itemStack = parseItemStack(customEntry.substring(minusSeparator + 1));
+                final List<ItemStack> oreList = itemStack != null ? UniOreDictionary.get(oreName) : null;
+                if (oreList == null)
+                    continue;
+                for (final Iterator<ItemStack> oreListIterator = oreList.iterator(); oreListIterator.hasNext(); )
+                    if (itemStack.isItemEqual(oreListIterator.next())) {
+                        oreListIterator.remove();
+                        break;
+                    }
+            }
+        }
+    }
+
+    private static ItemStack parseItemStack(final String itemName)
+    {
+        if (itemName == null || itemName.isEmpty())
+            return null;
+        final int separatorChar = itemName.indexOf('#');
+        final Item item = GameData.getItemRegistry().getObject(new ResourceLocation(separatorChar == -1 ? itemName : itemName.substring(0, separatorChar)));
+        if (item == null)
+            return null;
+        int metadata = 0;
+        if (separatorChar != -1) {
+            try {
+                metadata = Integer.parseInt(itemName.substring(separatorChar + 1));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return new ItemStack(item, 1, metadata);
     }
 
     private void createResources()

@@ -39,7 +39,7 @@ final class FurnaceIntegration extends AbstractIntegrationThread
     @SuppressWarnings("unchecked")
     private void optimizeFurnaceRecipes()
     {
-        if (!Config.inputReplacement)
+        if (!Config.inputReplacementFurnace)
             for (final Map.Entry<ItemStack, ItemStack> furnaceRecipe : (Set<Map.Entry<ItemStack, ItemStack>>) FurnaceRecipes.smelting().getSmeltingList().entrySet())
                 furnaceRecipe.setValue(resourceHandler.getMainItemStack(furnaceRecipe.getValue()));
         else {
