@@ -9,6 +9,7 @@ package wanion.unidict.integration;
  */
 
 import com.google.common.collect.Lists;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.registry.GameData;
 import gnu.trove.set.TIntSet;
 import gnu.trove.set.hash.TIntHashSet;
@@ -63,8 +64,14 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 		final List<IRecipeResearcher<? extends IRecipe, ? extends IRecipe>> researcherList = new ArrayList<>();
 		researcherList.add(new VanillaRecipeResearcher());
 		researcherList.add(new ForgeRecipeResearcher());
-		if (Config.ic2)
+		// IC2 2.2.x (1.7.10) держит рецепты в ic2.core.AdvRecipe; форки, портирующие 1.12.2,
+		// переносят их в ic2.core.recipe.*, поэтому ресёрчер подключаем только при наличии класса.
+		if (Config.ic2 && Util.classExists("ic2.core.AdvRecipe"))
 			researcherList.add(new IC2RecipeResearcher());
+		else if (Config.ic2 && Util.classExists("ic2.core.recipe.AdvRecipe"))
+			UniDict.getLogger().warn("IC2 uses the 1.12.2 package layout (ic2.core.recipe.AdvRecipe): IC2 Advanced Recipe Integration is skipped.");
+		if (Config.mekanismIntegration && Loader.isModLoaded("Mekanism"))
+			addMekanismResearcher(researcherList);
 		researcherList.forEach(researcher -> {
 			researcher.getShapedRecipeClasses().forEach(shapedRecipeClass -> shapedResearcherMap.put(shapedRecipeClass, researcher));
 			researcher.getShapelessRecipeClasses().forEach(shapelessRecipeClass -> shapelessResearcherMap.put(shapelessRecipeClass, researcher));
@@ -82,6 +89,19 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 			}
 		} else
 			Util.stringListToItemStackList(Config.recipeToRemoveList).forEach(itemStack -> outputsToRemove.add(MetaItem.get(itemStack)));
+	}
+
+	/**
+	 * Mekanism-ресёрчер подключается рефлексией: без Mekanism его класс вообще не загружается.
+	 */
+	@SuppressWarnings("unchecked")
+	private static void addMekanismResearcher(@Nonnull final List<IRecipeResearcher<? extends IRecipe, ? extends IRecipe>> researcherList)
+	{
+		try {
+			researcherList.add((IRecipeResearcher<? extends IRecipe, ? extends IRecipe>) Class.forName("wanion.unidict.recipe.MekanismRecipeResearcher").newInstance());
+		} catch (Exception e) {
+			UniDict.getLogger().error("Couldn't load the Mekanism Recipe Researcher: " + e);
+		}
 	}
 
 	@Override

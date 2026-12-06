@@ -57,6 +57,15 @@ public final class Util
         return null;
     }
 
+    public static boolean classExists(@Nonnull final String className) {
+        try {
+            Class.forName(className, false, Util.class.getClassLoader());
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static boolean hasField(Class<?> clas, String name) {
         try {
             clas.getDeclaredField(name);

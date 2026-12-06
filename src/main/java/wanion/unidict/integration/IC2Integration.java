@@ -31,6 +31,8 @@ final class IC2Integration extends AbstractIntegrationThread
             fixMachinesOutputs(Recipes.blastfurance.getRecipes());
             fixMachinesOutputs(Recipes.compressor.getRecipes());
             fixMachinesOutputs(Recipes.macerator.getRecipes());
+        } catch (NoSuchMethodError | NoSuchFieldError | NoClassDefFoundError e) {
+            UniDict.getLogger().warn(threadName + "This IC2 build uses the 1.12.2 recipe API, machine recipes were not unified: " + e);
         } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
         return threadName + "The world appears to be entirely industrialized.";
     }
