@@ -52,7 +52,7 @@ final class IC2Integration extends AbstractIntegrationThread
             try {
                 final Object flavour = Class.forName(className).getField("API_FLAVOUR").get(null);
                 if (flavour != null) {
-                    logger.info(threadName + "IC2 recipe API flavour: " + flavour);
+                    UniDict.getLogger().info(threadName + "IC2 recipe API flavour: " + flavour);
                     return;
                 }
             } catch (Throwable ignored) {
