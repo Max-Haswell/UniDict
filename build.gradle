@@ -1,9 +1,12 @@
 buildscript {
     repositories {
         mavenCentral()
+        // HTTPS-адрес того же репозитория: http://files.minecraftforge.net/maven
+        // отдаёт только редирект, а Gradle 2.x по умолчанию не следует редиректам
+        // на другой хост во время резолва артефактов.
         maven {
             name = "forge"
-            url = "http://files.minecraftforge.net/maven"
+            url = "https://maven.minecraftforge.net/"
         }
         maven {
             name = "sonatype"
@@ -30,19 +33,18 @@ sourceCompatibility = 1.8
 targetCompatibility = 1.8
 
 dependencies {
-    // you may put jars on which you depend on in ./libs
-    // or you may define them like so..
-    //compile "some.group:artifact:version:classifier"
-    //compile "some.group:artifact:version"
-      
-    // real examples
-    //compile 'com.mod-buildcraft:buildcraft:6.0.8:dev'  // adds buildcraft to the dev env
-    //compile 'com.googlecode.efficient-java-matrix-library:ejml:0.24' // adds ejml to the dev env
+    // Все моды, с которыми интегрируется UniDict, лежат в ./libs готовыми jar-файлами
+    // (deobf-версии для dev-окружения). Без этой строки проект не компилируется:
+    // пакеты ic2.*, mekanism.*, forestry.*, cofh.*, blusunrize.*, appeng.* и др.
+    // не резолвятся ни из одного maven-репозитория.
+    compile fileTree(dir: 'libs', include: ['*.jar'])
 
-    // for more info...
-    // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
-    // http://www.gradle.org/docs/current/userguide/dependency_management.html
+    // Если когда-нибудь появятся maven-координаты, их можно добавлять так:
+    // compile "some.group:artifact:version:classifier"
+}
 
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
 }
 
 processResources
