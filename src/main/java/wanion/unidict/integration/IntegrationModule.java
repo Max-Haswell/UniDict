@@ -97,6 +97,8 @@ public final class IntegrationModule extends AbstractModule
             manager.add(ActuallyAdditionsIntegration.class);
         if (Loader.isModLoaded("TechReborn") && isEnabled(config, "techReborn", techRebornIntegration))
             manager.add(TechRebornIntegration.class);
+        if (Loader.isModLoaded("AWWayofTime") && isEnabled(config, "bloodMagic", bloodMagicIntegration))
+            manager.add(BloodMagicIntegration.class);
 
         MOD_INTEGRATIONS.forEach(manager::add);
 
