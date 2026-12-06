@@ -8,55 +8,97 @@ package wanion.unidict.integration;
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import net.minecraftforge.common.config.Configuration;
+import wanion.unidict.common.Reference;
 import wanion.unidict.module.AbstractModule;
 
-import static wanion.unidict.Config.*;
+import javax.annotation.Nonnull;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
+import static wanion.unidict.Config.*;
+import static wanion.unidict.common.Reference.SLASH;
+
+/**
+ * Модуль интеграций. Каждую интеграцию можно выключить двумя способами:
+ * флагом в основном конфиге и флагом в {@code config/UniDict/IntegrationModule.cfg}
+ * (аналог {@code IntegrationModule.cfg} из 3.0.10).
+ *
+ * <p>Сторонние моды могут зарегистрировать свою интеграцию аннотацией
+ * {@code @UniDict.Integration} на классе-наследнике {@link AbstractIntegrationThread}
+ * или вызовом {@link #registerIntegration(Class)} в preInit.</p>
+ */
 public final class IntegrationModule extends AbstractModule
 {
+    private static final List<Class<? extends AbstractIntegrationThread>> MOD_INTEGRATIONS = new ArrayList<>();
+    private static final String integrations = "Integrations";
+
     public IntegrationModule()
     {
         super("Integration", Class::newInstance);
     }
 
+    /**
+     * Регистрирует интеграцию из другого мода. Вызывать нужно до инициализации модуля
+     * (preInit); также работает аннотация {@code @UniDict.Integration}.
+     */
+    public static void registerIntegration(@Nonnull final Class<? extends AbstractIntegrationThread> integrationClass)
+    {
+        if (!MOD_INTEGRATIONS.contains(integrationClass))
+            MOD_INTEGRATIONS.add(integrationClass);
+    }
+
     @Override
     protected void init()
     {
-        if (craftingIntegration)
+        final Configuration config = new Configuration(new File("." + SLASH + "config" + SLASH + Reference.MOD_NAME + SLASH + "IntegrationModule.cfg"));
+
+        if (isEnabled(config, "crafting", craftingIntegration))
             manager.add(CraftingIntegration.class);
-        if (chestIntegration)
+        if (isEnabled(config, "chest", chestIntegration))
             manager.add(ChestIntegration.class);
-        if (furnaceIntegration)
+        if (isEnabled(config, "furnace", furnaceIntegration))
             manager.add(FurnaceIntegration.class);
-        if (abyssalCraft)
+        if (isEnabled(config, "abyssalCraft", abyssalCraft))
             manager.add(AbyssalCraftIntegration.class);
-        if (ae2Integration)
+        if (isEnabled(config, "appliedEnergistics2", ae2Integration))
             manager.add(AE2Integration.class);
-        if (electricalAgeIntegration)
+        if (isEnabled(config, "electricalAge", electricalAgeIntegration))
             manager.add(ElectricalAgeIntegration.class);
-        if (enderIOIntegration)
+        if (isEnabled(config, "enderIO", enderIOIntegration))
             manager.add(EnderIOIntegration.class);
-        if (forestryIntegration)
+        if (isEnabled(config, "forestry", forestryIntegration))
             manager.add(ForestryIntegration.class);
-        if (foundryIntegration)
+        if (isEnabled(config, "foundry", foundryIntegration))
             manager.add(FoundryIntegration.class);
-        if (fspIntegration)
+        if (isEnabled(config, "flaxbeardsSteamPower", fspIntegration))
             manager.add(FSPIntegration.class);
-        if (hydrauliCraftIntegration)
+        if (isEnabled(config, "hydrauliCraft", hydrauliCraftIntegration))
             manager.add(HydraulicraftIntegration.class);
-        if (ic2Integration)
+        if (isEnabled(config, "industrialCraft2", ic2Integration))
             manager.add(IC2Integration.class);
-        if (ieIntegration)
+        if (isEnabled(config, "immersiveEngineering", ieIntegration))
             manager.add(IEIntegration.class);
-        if (magnetiCraftIntegration)
+        if (isEnabled(config, "magnetiCraft", magnetiCraftIntegration))
             manager.add(MagneticraftIntegration.class);
-        if (mekanismIntegration)
+        if (isEnabled(config, "mekanism", mekanismIntegration))
             manager.add(MekanismIntegration.class);
-        if (nuclearCraftIntegration)
+        if (isEnabled(config, "nuclearCraft", nuclearCraftIntegration))
             manager.add(NuclearCraftIntegration.class);
-        if (railCraftIntegration)
+        if (isEnabled(config, "railcraft", railCraftIntegration))
             manager.add(RailcraftIntegration.class);
-        if (teIntegration)
+        if (isEnabled(config, "thermalExpansion", teIntegration))
             manager.add(TEIntegration.class);
+
+        MOD_INTEGRATIONS.forEach(manager::add);
+
+        if (config.hasChanged())
+            config.save();
+    }
+
+    private static boolean isEnabled(@Nonnull final Configuration config, @Nonnull final String name, final boolean enabledInMainConfig)
+    {
+        return enabledInMainConfig && config.getBoolean(name, integrations, true, "Enable the " + name + " integration.");
     }
 }

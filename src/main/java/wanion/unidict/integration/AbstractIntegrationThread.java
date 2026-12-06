@@ -12,7 +12,7 @@ import wanion.unidict.UniDict;
 import wanion.unidict.module.AbstractModuleThread;
 import wanion.unidict.resource.ResourceHandler;
 
-abstract class AbstractIntegrationThread extends AbstractModuleThread
+public abstract class AbstractIntegrationThread extends AbstractModuleThread
 {
     protected final ResourceHandler resourceHandler = UniDict.getResourceHandler();
 

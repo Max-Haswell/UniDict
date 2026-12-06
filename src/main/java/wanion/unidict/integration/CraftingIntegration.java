@@ -9,6 +9,9 @@ package wanion.unidict.integration;
  */
 
 import com.google.common.collect.Lists;
+import cpw.mods.fml.common.registry.GameData;
+import gnu.trove.set.TIntSet;
+import gnu.trove.set.hash.TIntHashSet;
 import gnu.trove.map.TIntObjectMap;
 import gnu.trove.map.TIntObjectMap;
 import gnu.trove.map.hash.THashMap;
@@ -17,6 +20,7 @@ import gnu.trove.map.hash.TIntObjectHashMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import wanion.unidict.Config;
+import wanion.unidict.MetaItem;
 import wanion.unidict.UniDict;
 import wanion.unidict.UniOreDictionary;
 import wanion.unidict.common.Util;
@@ -29,6 +33,7 @@ import wanion.unidict.resource.UniResourceContainer;
 
 import javax.annotation.Nonnull;
 import java.util.*;
+import java.util.regex.Pattern;
 
 final class CraftingIntegration extends AbstractIntegrationThread
 {
@@ -36,6 +41,9 @@ final class CraftingIntegration extends AbstractIntegrationThread
 	private final List<IRecipe> recipes = RecipeHelper.recipes;
 	private final Map<Class<? extends IRecipe>, IRecipeResearcher<? extends IRecipe, ? extends IRecipe>> shapedResearcherMap = new IdentityHashMap<>();
 	private final Map<Class<? extends IRecipe>, IRecipeResearcher<? extends IRecipe, ? extends IRecipe>> shapelessResearcherMap = new IdentityHashMap<>();
+	private final TIntSet outputsToIgnore = new TIntHashSet();
+	private final TIntSet outputsToRemove = new TIntHashSet();
+	private final List<Pattern> recipeToRemovePatterns = new ArrayList<>();
 
 	CraftingIntegration()
 	{
@@ -49,12 +57,26 @@ final class CraftingIntegration extends AbstractIntegrationThread
 			researcher.getShapedRecipeClasses().forEach(shapedRecipeClass -> shapedResearcherMap.put(shapedRecipeClass, researcher));
 			researcher.getShapelessRecipeClasses().forEach(shapelessRecipeClass -> shapelessResearcherMap.put(shapelessRecipeClass, researcher));
 		});
+		Util.stringListToItemStackList(Config.recipeToIgnoreList).forEach(itemStack -> outputsToIgnore.add(MetaItem.get(itemStack)));
+		if (Config.treatRecipeToRemoveAsRegex) {
+			for (final String regex : Config.recipeToRemoveList) {
+				if (regex == null || regex.isEmpty())
+					continue;
+				try {
+					recipeToRemovePatterns.add(Pattern.compile(regex));
+				} catch (Exception e) {
+					UniDict.getLogger().error("Invalid regex in recipeToRemoveList: " + regex);
+				}
+			}
+		} else
+			Util.stringListToItemStackList(Config.recipeToRemoveList).forEach(itemStack -> outputsToRemove.add(MetaItem.get(itemStack)));
 	}
 
 	@Override
 	public String call()
 	{
 		try {
+			removeRecipesToRemove();
 			doTheResearch();
 		} catch (Exception e) {
 			UniDict.getLogger().error(threadName + e);
@@ -70,7 +92,7 @@ final class CraftingIntegration extends AbstractIntegrationThread
 		UniResourceContainer bufferContainer;
 		for (final Iterator<IRecipe> recipeIterator = recipes.iterator(); recipeIterator.hasNext(); ) {
 			boolean isShapeless = false;
-			if ((bufferRecipe = recipeIterator.next()) == null || (bufferContainer = resourceHandler.getContainer(bufferRecipe.getRecipeOutput())) == null || !(shapedResearcherMap.containsKey(bufferRecipe.getClass()) || (isShapeless = shapelessResearcherMap.containsKey(bufferRecipe.getClass()))))
+			if ((bufferRecipe = recipeIterator.next()) == null || isIgnoredOutput(bufferRecipe) || isIgnoredModRecipe(bufferRecipe) || (bufferContainer = resourceHandler.getContainer(bufferRecipe.getRecipeOutput())) == null || !(shapedResearcherMap.containsKey(bufferRecipe.getClass()) || (isShapeless = shapelessResearcherMap.containsKey(bufferRecipe.getClass()))))
 				continue;
 			final int recipeKey = !isShapeless ? shapedResearcherMap.get(bufferRecipe.getClass()).getShapedRecipeKey(bufferRecipe, resourceHandler) : shapelessResearcherMap.get(bufferRecipe.getClass()).getShapelessRecipeKey(bufferRecipe, resourceHandler);
 			if (recipeKey != 0 && bufferRecipe.getRecipeSize() > 0) {
@@ -108,6 +130,71 @@ final class CraftingIntegration extends AbstractIntegrationThread
 					return true;
 				})
 		);
+	}
+
+	/**
+	 * Удаляет рецепты, перечисленные в {@code recipeToRemoveList}: по выходному ItemStack
+	 * (modid:item#meta) либо, при {@code treatRecipeToRemoveAsRegex}, по regex имени предмета.
+	 * Имён рецептов в 1.7.10 нет, поэтому фильтр идёт по результату рецепта.
+	 */
+	private void removeRecipesToRemove()
+	{
+		if (outputsToRemove.isEmpty() && recipeToRemovePatterns.isEmpty())
+			return;
+		int removed = 0;
+		for (final Iterator<IRecipe> recipeIterator = recipes.iterator(); recipeIterator.hasNext(); ) {
+			final IRecipe recipe = recipeIterator.next();
+			if (recipe != null && isToBeRemoved(recipe.getRecipeOutput())) {
+				recipeIterator.remove();
+				removed++;
+			}
+		}
+		if (removed > 0)
+			UniDict.getLogger().info(threadName + "Removed " + removed + " recipes listed in recipeToRemoveList.");
+	}
+
+	private boolean isToBeRemoved(final ItemStack output)
+	{
+		if (output == null)
+			return false;
+		if (outputsToRemove.contains(MetaItem.get(output)))
+			return true;
+		return matchesRemovePattern(output);
+	}
+
+	private boolean matchesRemovePattern(@Nonnull final ItemStack output)
+	{
+		if (recipeToRemovePatterns.isEmpty())
+			return false;
+		final String itemName = GameData.getItemRegistry().getNameForObject(output.getItem());
+		for (final Pattern pattern : recipeToRemovePatterns)
+			if (pattern.matcher(itemName).find())
+				return true;
+		return false;
+	}
+
+	private boolean isIgnoredOutput(@Nonnull final IRecipe recipe)
+	{
+		final ItemStack output = recipe.getRecipeOutput();
+		return output != null && outputsToIgnore.contains(MetaItem.get(output));
+	}
+
+	/**
+	 * {@code ignoreModIdRecipes}: у рецептов 1.7.10 нет владельца, поэтому мод определяется
+	 * по пакету класса рецепта (например, {@code cofh.*}, {@code ic2.*}).
+	 */
+	private boolean isIgnoredModRecipe(@Nonnull final IRecipe recipe)
+	{
+		if (Config.ignoreModIdRecipes.isEmpty())
+			return false;
+		final Package recipePackage = recipe.getClass().getPackage();
+		if (recipePackage == null)
+			return false;
+		final String packageName = recipePackage.getName().toLowerCase(Locale.ROOT);
+		for (final String modId : Config.ignoreModIdRecipes)
+			if (modId != null && !modId.isEmpty() && packageName.contains(modId.toLowerCase(Locale.ROOT)))
+				return true;
+		return false;
 	}
 
 	private class RecipeComparator implements Comparator<IRecipe>

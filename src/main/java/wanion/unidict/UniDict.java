@@ -20,6 +20,7 @@ import org.apache.logging.log4j.Logger;
 import wanion.unidict.api.UniDictAPI;
 import wanion.unidict.common.Dependencies;
 import wanion.unidict.common.SpecificKindItemStackComparator;
+import wanion.unidict.integration.AbstractIntegrationThread;
 import wanion.unidict.integration.IntegrationModule;
 import wanion.unidict.module.AbstractModule;
 import wanion.unidict.module.ModuleHandler;
@@ -118,6 +119,16 @@ public final class UniDict
                 logger.error("Cannot load ", asmData.getClassName(), e);
             }
         });
+        // Сторонние интеграции: @UniDict.Integration на наследнике AbstractIntegrationThread.
+        asmDataTable.getAll("wanion.unidict.UniDict$Integration").forEach(asmData -> {
+            try {
+                final Class<?> mayBeAnIntegration = Class.forName(asmData.getClassName());
+                if (AbstractIntegrationThread.class.isAssignableFrom(mayBeAnIntegration))
+                    IntegrationModule.registerIntegration(mayBeAnIntegration.asSubclass(AbstractIntegrationThread.class));
+            } catch (ClassNotFoundException e) {
+                logger.error("Cannot load integration ", asmData.getClassName(), e);
+            }
+        });
         return moduleHandler;
     }
 
@@ -134,4 +145,12 @@ public final class UniDict
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.TYPE)
     public @interface Module {}
+
+    /**
+     * Помечает класс-наследник {@code AbstractIntegrationThread} как интеграцию,
+     * которую нужно выполнить вместе с интеграциями UniDict.
+     */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.TYPE)
+    public @interface Integration {}
 }

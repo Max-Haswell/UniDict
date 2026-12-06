@@ -100,9 +100,8 @@ $(git show --numstat --format='' "$csha" \
     | awk -F'\t' '$1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ {f++; a+=$1; d+=$2} END {printf "%d %d %d", f, a, d}')
 EOF
 
-    printf '| %d | [%s](%s/commit/%s) | %s | %s | %s | %s | +%s / −%s |\n' \
-        "$n" "$cshort" "$repo_url" "$csha" "$subject" "$author" "$date" \
-        "${files:-0}" "${add:-0}" "${del:-0}" >>"$ROWS"
+    printf '| %d | [%s](%s/commit/%s) | %s |\n' \
+        "$n" "$cshort" "$repo_url" "$csha" "$subject" >>"$ROWS"
 done < <(git log --reverse --no-merges --date=short \
     --pretty=tformat:'%H%x1f%h%x1f%s%x1f%an%x1f%ad' "$RANGE")
 
@@ -123,8 +122,8 @@ done < <(git diff --numstat "$DIFF_RANGE" -- . ':(exclude)libs/**' \
 {
     printf '## Что изменилось\n\n'
     if [ "$COMMIT_COUNT" -gt 0 ]; then
-        printf '| # | Коммит | Описание изменения | Автор | Дата | Файлов | Строки |\n'
-        printf '|---:|---|---|---|---|---:|---|\n'
+        printf '| # | Коммит | Описание изменения |\n'
+        printf '|---:|---|---|\n'
         cat "$ROWS"
         printf '\n'
     else
