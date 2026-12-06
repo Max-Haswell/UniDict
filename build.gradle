@@ -1,9 +1,8 @@
 buildscript {
     repositories {
         mavenCentral()
-        // HTTPS-адрес того же репозитория: http://files.minecraftforge.net/maven
-        // отдаёт только редирект, а Gradle 2.x по умолчанию не следует редиректам
-        // на другой хост во время резолва артефактов.
+        // HTTPS-адрес того же репозитория (http://files.minecraftforge.net/maven
+        // сегодня только редиректит и небезопасен).
         maven {
             name = "forge"
             url = "https://maven.minecraftforge.net/"
@@ -14,7 +13,13 @@ buildscript {
         }
     }
     dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:1.2-SNAPSHOT'
+        // Официальный ForgeGradle 1.2 качает клиент Minecraft по мёртвому адресу
+        // http://s3.amazonaws.com/Minecraft.Download/... (FileNotFoundException),
+        // поэтому используется поддерживаемый форк: он знает про launchermeta
+        // Mojang, HTTPS и Gradle 4.4.1+. Требует Gradle 5.6.4 (см. wrapper).
+        classpath('com.anatawa12.forge:ForgeGradle:1.2-1.1.+') {
+            changing = true
+        }
     }
 }
 

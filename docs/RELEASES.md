@@ -9,6 +9,7 @@
 | `.github/workflows/release.yml` | пайплайн: checkout → JDK 8 → кэш → `gradlew build` → артефакт → заметки → релиз |
 | `.github/scripts/generate-release-notes.sh` | генератор Markdown-описания из `git log` (без сети, только git) |
 | `gradle.properties` | память для Gradle/ForgeGradle, отключение демона |
+| `gradle/wrapper/…` | Gradle 5.6.4 — минимальная версия для форка ForgeGradle 1.2 |
 | `build.gradle` | подключены `libs/*.jar` (без этого проект не компилируется), Forge-репозиторий переведён на HTTPS |
 
 ---
@@ -107,15 +108,17 @@ on:
 
 ## 6. Ограничения и что делать, если сборка упала
 
-1. **Legacy-toolchain.** Gradle 2.0 + ForgeGradle 1.2-SNAPSHOT + JDK 8 — обязательная
-   комбинация. Раннеры GitHub используют Ubuntu 22.04 и Temurin 8; этого достаточно,
-   но первый запуск скачивает и декомпилирует Minecraft 1.7.10 (5–15 минут,
-   поэтому включён кэш `~/.gradle/caches/minecraft`).
-2. **Резолв ForgeGradle.** Репозиторий переведён на `https://maven.minecraftforge.net/`.
-   Если SNAPSHOT перестанет резолвиться — зафиксируйте конкретный билд из
-   `…/net/minecraftforge/gradle/ForgeGradle/1.2-SNAPSHOT/maven-metadata.xml`
-   (`1.2-<timestamp>`) или перейдите на поддерживаемый форк ForgeGradle 1.2;
-   правка делается только в `buildscript {}` файла `build.gradle`.
+1. **Legacy-toolchain.** Gradle 5.6.4 + JDK 8 + форк ForgeGradle 1.2
+   (`com.anatawa12.forge:ForgeGradle:1.2-1.1.+`) — обязательная комбинация.
+   Официальный `ForgeGradle:1.2-SNAPSHOT` для сборки не годится: он качает клиент
+   Minecraft по мёртвому `http://s3.amazonaws.com/Minecraft.Download/...` и падает
+   с `FileNotFoundException`. Форк берёт те же файлы из launchermeta Mojang по HTTPS.
+   Первый запуск скачивает и декомпилирует Minecraft 1.7.10 (5–15 минут, поэтому
+   включён кэш `~/.gradle/caches/minecraft`).
+2. **Резолв ForgeGradle.** Плагин берётся из `mavenCentral()`, платформа — из
+   `https://maven.minecraftforge.net/`. Если динамическая версия `1.2-1.1.+`
+   когда-нибудь перестанет резолвиться, зафиксируйте конкретную (например
+   `1.2-1.1.3`) и уберите `changing = true`.
 3. **Зависимости модов.** Компилируются `libs/*.jar` (24 файла, ~99 МБ). Если файл
    повреждён/не совпадает по API — падение будет на `compileJava`, с текстом
    «package … does not exist»; это не проблема CI.
