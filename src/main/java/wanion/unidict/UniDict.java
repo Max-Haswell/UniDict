@@ -8,6 +8,7 @@ package wanion.unidict;
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.discovery.ASMDataTable;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -25,6 +26,7 @@ import wanion.unidict.integration.IntegrationModule;
 import wanion.unidict.module.AbstractModule;
 import wanion.unidict.module.ModuleHandler;
 import wanion.unidict.modconfig.ModConfigModule;
+import wanion.unidict.plugin.crafttweaker.UniDictCraftTweakerPlugin;
 import wanion.unidict.resource.ResourceHandler;
 import wanion.unidict.resource.UniResourceHandler;
 
@@ -76,6 +78,8 @@ public final class UniDict
         Config.init();
         moduleHandler = searchForModules(populateModules(new ModuleHandler()), event.getAsmData());
         uniResourceHandler.preInit();
+        if (isCraftTweakerLoaded())
+            UniDictCraftTweakerPlugin.preInit();
     }
 
     @Mod.EventHandler
@@ -97,10 +101,18 @@ public final class UniDict
     public void loadComplete(final FMLLoadCompleteEvent event)
     {
         moduleHandler.startModules(event);
+        // Удаление рецептов по kind из скриптов CraftTweaker — после пересборки рецептов интеграциями.
+        if (isCraftTweakerLoaded())
+            UniDictCraftTweakerPlugin.applyAll();
         SpecificKindItemStackComparator.nullify();
         uniResourceHandler = null;
         moduleHandler = null;
         dependencies = null;
+    }
+
+    private static boolean isCraftTweakerLoaded()
+    {
+        return Loader.isModLoaded("MineTweaker3") || Loader.isModLoaded("MineTweaker") || Loader.isModLoaded("CraftTweaker");
     }
 
     private ModuleHandler populateModules(final ModuleHandler moduleHandler)

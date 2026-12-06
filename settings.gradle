@@ -1,0 +1,5 @@
+rootProject.name = 'UniDict'
+
+// Compile-only заглушки API CraftTweaker 3.5.0 (MineTweaker3).
+// Нужны, чтобы собрать плагин без dev-jar; в сам мод не попадают.
+include 'ctstubs'
