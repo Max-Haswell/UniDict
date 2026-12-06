@@ -17,6 +17,32 @@ permissions:
   contents: read
 
 jobs:
+  diagnose:
+    name: Диагностика URL maven GTNH
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить адреса
+        shell: bash
+        run: |
+          # Логи в этом репозитории из песочницы не читаются, поэтому все
+          # результаты выводим аннотациями (их видно через API check-runs).
+          set +e
+          check() {
+            code=$(curl -sL -o /tmp/out -m 45 -w '%{http_code}' "$1")
+            size=$(stat -c%s /tmp/out 2>/dev/null || echo 0)
+            echo "::notice title=HTTP $code ($size b)::$1"
+          }
+          check https://maven.gtnewhorizons.com/
+          check https://maven.gtnewhorizons.com/releases/
+          check https://maven.gtnewhorizons.com/releases/com/github/GTNewHorizons/Railcraft/maven-metadata.xml
+          check https://maven.gtnewhorizons.com/releases/com/github/GTNewHorizons/Railcraft/9.18.2/Railcraft-9.18.2-dev.jar
+          check https://maven.gtnewhorizons.com/releases/com/github/GTNewHorizons/NotEnoughItems/maven-metadata.xml
+          check https://maven.gtnewhorizons.com/releases/com/github/GTNewHorizons/CodeChickenLib/maven-metadata.xml
+          check https://nexus.gtnewhorizons.com/repository/public/com/github/GTNewHorizons/Railcraft/maven-metadata.xml
+          check https://nexus.gtnewhorizons.com/repository/maven-public/com/github/GTNewHorizons/Railcraft/maven-metadata.xml
+          check https://repo1.maven.org/maven2/com/github/GTNewHorizons/
+          check https://raw.githubusercontent.com/GTNewHorizons/Railcraft/master/build.gradle
+
   discover:
     name: Наличие артефактов
     runs-on: ubuntu-latest
