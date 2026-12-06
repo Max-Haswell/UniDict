@@ -83,10 +83,27 @@ jobs:
             || { echo "::error::$JAR не содержит корректный mcmod.info"; exit 1; }
           echo "### Jar: \`$(basename "$JAR")\` ($(stat -c%s "$JAR") байт)" >> "$GITHUB_STEP_SUMMARY"
 
+      # Версия мода берётся из gradle.properties (mod_version), сверяется с
+      # Reference.java и с mcmod.info внутри собранного jar. Именно она идёт в имя
+      # релизного файла UniDict-v<версия>.jar.
+      - name: Версия мода
+        id: ver
+        run: |
+          VER="$(sed -n 's/^mod_version=//p' gradle.properties | head -1 | tr -d '[:space:]')"
+          test -n "$VER" || { echo "::error::mod_version не найден в gradle.properties"; exit 1; }
+          REF_VER="$(grep -oP 'MOD_VERSION\s*=\s*"\K[^"]+' src/main/java/wanion/unidict/common/Reference.java | head -1)"
+          test "1.7.10-$VER" = "$REF_VER" \
+            || { echo "::error::Reference.java (${REF_VER:-нет}) не совпадает с gradle.properties (1.7.10-$VER)"; exit 1; }
+          JAR="$(find build/libs -maxdepth 1 -name '*.jar' -print -quit)"
+          unzip -p "$JAR" mcmod.info | grep -q "1.7.10-$VER" \
+            || { echo "::error::mcmod.info в jar не содержит версию 1.7.10-$VER"; exit 1; }
+          echo "mod_version=$VER" >> "$GITHUB_OUTPUT"
+          echo "### Версия мода: \`$VER\`" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Артефакт сборки
         uses: actions/upload-artifact@v4
         with:
-          name: UniDict-${{ github.run_number }}
+          name: UniDict-${{ steps.ver.outputs.mod_version }}-${{ github.run_number }}
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 90
@@ -103,6 +120,7 @@ jobs:
       - name: Сгенерировать описание релиза
         env:
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          MOD_VERSION: ${{ steps.ver.outputs.mod_version }}
         run: |
           chmod +x .github/scripts/generate-release-notes.sh
           .github/scripts/generate-release-notes.sh release-notes.md "$RELEASE_TAG"
@@ -126,13 +144,17 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" >/dev/null 2>&1 || true
           fi
 
+          # Релизный (не предрелизный) ассет: UniDict-v<версия>.jar
+          VER="${{ steps.ver.outputs.mod_version }}"
+          mkdir -p release
+          cp "build/libs/UniDict-1.7.10-$VER.jar" "release/UniDict-v$VER.jar"
+
           gh release create "$TAG" \
-            build/libs/*.jar \
+            "release/UniDict-v$VER.jar" \
             release-notes.md \
             --target "$GITHUB_SHA" \
-            --title "UniDict $TAG" \
+            --title "UniDict v$VER ($TAG)" \
             --notes-file release-notes.md \
-            --prerelease \
-            --latest=false
+            --latest
 
           echo "### Релиз: [$TAG](https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

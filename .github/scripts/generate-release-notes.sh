@@ -125,6 +125,9 @@ done < <(git diff --numstat "$DIFF_RANGE" -- . ':(exclude)libs/**' \
     printf '| Коммит | [`%s`](%s/commit/%s) — %s |\n' "$SHORT" "$repo_url" "$SHA" \
         "$(git show -s --format='%s' "$SHA" | sed 's/|/\\|/g')"
     printf '| Дата сборки | %s |\n' "$NOW"
+    if [ -n "${MOD_VERSION:-}" ]; then
+        printf '| Версия мода | %s |\n' "$MOD_VERSION"
+    fi
     if [ -n "$PREV" ]; then
         printf '| Предыдущая сборка | [`%s`](%s/releases/tag/%s) |\n' "$PREV" "$repo_url" "$PREV"
     else
