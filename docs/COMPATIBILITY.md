@@ -115,3 +115,15 @@ HEAD `fcd955c`):
   UniDict проходит по загруженным `EntityVillager` и заменяет предметы в сделках
   (`itemToBuy`, `secondItemToBuy`, `itemToSell`) на «главные» из ресурса. Список сделок
   в 1.7.10 создаётся лениво, поэтому ловить спавн бесполезно — нужен периодический проход.
+
+## Мониторинг форков Max-Haswell (обновление 2026-12-06, вечер)
+
+| Форк | Состояние | Вывод |
+|---|---|---|
+| **IC2** `Max-Haswell/Industrial-Craft-2`, `v2.2.881` | в исходники добавлен `src/main/java/ic2/api/recipe/Recipes.java` со всеми полями 2.2.828 + `@Deprecated blockCutter` (алиас `metalformerCutting`); `scripts/check_api_contract.py` проверяет API-контракт во всех релизных jar'ах; отдельные шаги «API flavour consistency» и «recipe mutability» (`getRecipes()` + `put`); опциональный «Smoke test with UniDict» в CI | P1–P4 и P6 из `docs/IC2-FORK-TASK-2.md` закрыты, **P5** (отдельный `-api.jar`) пока нет |
+| **Immersive Engineering** `Max-Haswell/Immersive-Engineering`, `v0.8.11` | `blusunrize.immersiveengineering.api.crafting.{CrusherRecipe,BlastFurnaceRecipe,ArcFurnaceRecipe,MetalPressRecipe}` и `api.ComparableItemStack` на месте, поля и конструкторы совпадают с 0.7.7 (`oreInputString`, `output`, `input`, `energy`, `secondaryOutput`, `secondaryChance`, `slag`, `time`, `energyPerTick`, `additives`, `mold`, `recipeList` — включая `ArrayListMultimap` у MetalPress) | интеграция `IEIntegration` работает **без изменений** |
+| **NuclearCraft** `Max-Haswell/Nuclear-Craft` | `nc/crafting/NCRecipeHelper` (`recipeList` через геттер), `nc/crafting/machine/CrusherRecipes.instance()`, `nc/crafting/machine/CrusherRecipesOld.smelting().getSmeltingList()` сохранены; `nc/config/NCConfig` отсутствует | `NuclearCraftIntegration` совместим; правка конфига NuclearCraft теперь пишет `info`, а не `error` |
+
+Что осталось попросить у форка IC2: **P5** — публиковать `Industrial.Craft.2-<ver>-api.jar`
+(только `ic2/api/**` + `ic2/core/AdvRecipe*.class`, из того же `zipTree`), чтобы аддонам
+не тащить 6 МБ dev-jar'а в `libs/`.

@@ -29,7 +29,9 @@ public final class NuclearCraftModConfig extends AbstractModConfigThread
         try {
             ncConfig = Class.forName("nc.config.NCConfig");
         } catch (ClassNotFoundException e) {
-            logger.error(threadName + "Couldn't find the class: \"nc.config.NCConfig\".");
+            // В форке NuclearCraft (Max-Haswell/Nuclear-Craft) класса nc.config.NCConfig
+            // пока нет — это не ошибка, просто нечего править.
+            logger.info(threadName + "nc.config.NCConfig not found, NuclearCraft config tweaks skipped.");
             return threadName + "NuclearCraft config not found.";
         }
         if (Util.hasField(ncConfig, "ore_dict_priority"))
