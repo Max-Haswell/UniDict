@@ -140,7 +140,7 @@ public final class UniDictCraftTweakerPlugin
         if (resourceHandler == null)
             return;
         int removed = 0;
-        final Map smeltingList = FurnaceRecipes.instance().getSmeltingList();
+        final Map smeltingList = FurnaceRecipes.smelting().getSmeltingList();
         final Iterator iterator = smeltingList.entrySet().iterator();
         while (iterator.hasNext()) {
             final Map.Entry entry = (Map.Entry) iterator.next();
