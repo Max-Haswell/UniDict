@@ -77,7 +77,7 @@ public final class Util
             if (itemName == null || itemName.isEmpty())
                 continue;
             final int separatorChar = itemName.indexOf('#');
-            final Item item = GameData.getItemRegistry().getObject(new ResourceLocation(separatorChar == -1 ? itemName : itemName.substring(0, separatorChar)));
+            final Item item = (Item) GameData.getItemRegistry().getObject(new ResourceLocation(separatorChar == -1 ? itemName : itemName.substring(0, separatorChar)));
             if (item == null)
                 continue;
             int metadata = 0;
