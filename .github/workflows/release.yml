@@ -75,6 +75,37 @@ jobs:
             echo "::warning::API-артефакт форка IC2 ($TAG) не скачан — сборка на старом industrialcraft-2 из libs/"
           fi
 
+      # Release-сборки наших форков Immersive Engineering и NuclearCraft:
+      # dev-jar они не публикуют, но release-jar компилируется (проверено «Probe GTNH deps»:
+      # наборы fork-ie и fork-nc зелёные). Шаг необязательный.
+      - name: Версии из форков IE и NuclearCraft (необязательно)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          for spec in "Max-Haswell/Immersive-Engineering:Immersive.Engineering-*-client.jar:ImmersiveEngineering-*" \
+                      "Max-Haswell/Nuclear-Craft:NuclearCraft-*-client.jar:NuclearCraft-*"; do
+            repo="${spec%%:*}"; rest="${spec#*:}"; pattern="${rest%%:*}"; old="${rest#*:}"
+            TAG=$(gh api "repos/$repo/releases/latest" --jq .tag_name 2>/dev/null)
+            if [ -z "$TAG" ]; then
+              echo "::warning title=Форки::$repo: нет релиза, остаётся версия из libs/"
+              continue
+            fi
+            rm -rf /tmp/fork && mkdir -p /tmp/fork
+            gh release download "$TAG" -R "$repo" -p "$pattern" -D /tmp/fork || true
+            jar=$(ls -1 /tmp/fork/*.jar 2>/dev/null | head -1)
+            if [ -n "$jar" ] && [ "$(stat -c%s "$jar")" -gt 10000 ]; then
+              echo "форк: $repo $TAG → $(basename "$jar")"
+              for f in libs/$old; do [ -e "$f" ] && rm -fv "$f"; done
+              cp -fv "$jar" libs/
+            else
+              echo "::warning title=Форки::$repo $TAG: ассет не скачался, остаётся версия из libs/"
+            fi
+          done
+          echo "--- итоговые версии форков ---"
+          ls -1 libs/ | grep -iE "ImmersiveEngineering|NuclearCraft" || true
+
       # Свежие версии модов из maven GTNH (nexus.gtnewhorizons.com, репозиторий public:
       # maven.gtnewhorizons.com отдаёт 525). Проверено workflow «Probe GTNH deps»:
       # все наборы компилируются. Шаг необязательный — при любой проблеме остаются

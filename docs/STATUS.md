@@ -92,11 +92,12 @@ mods.unidict.newShapelessRecipeTemplate("nugget", 9, ["ingot"]);
 | Tinkers' Construct / Mantle | 1.8.8 / 0.3.2b | 1.15.7-GTNH / 0.6.0 |
 | Applied Energistics 2 | rv3-beta-6-dev | rv3-beta-999-GTNH |
 | IC2 | 2.2.823-experimental-dev | api-jar последнего релиза форка (`v2.2.884`) |
+| Immersive Engineering | 0.7.7-deobf | release-jar форка (`v0.8.17`) |
+| NuclearCraft | 1.9c | release-jar форка (`v1.9.17`) |
 
 Артефактов CoFH/Thermal Expansion, Mekanism, Foundry, Flaxbeard's, Magneticraft,
-Hydraulicraft, AbyssalCraft, Electrical Age, Immersive Engineering, NuclearCraft
-в maven GTNH нет — для них остаются версии из `libs/` (IE и IC2 ведутся в наших форках,
-IC2 подтягивается из релиза, IE — из `libs/`).
+Hydraulicraft, AbyssalCraft, Electrical Age в maven GTNH нет — для них остаются версии
+из `libs/`. IC2, IE и NuclearCraft подтягиваются из релизов наших форков (см. выше).
 
 CodeChickenLib в maven GTNH не публикуется: компиляция идёт с 1.1.3.138 из `libs/`,
 на рантайме версию CCL даёт сама сборка модов.
