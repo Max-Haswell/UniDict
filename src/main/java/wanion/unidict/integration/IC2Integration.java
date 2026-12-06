@@ -13,6 +13,9 @@ import ic2.api.recipe.RecipeOutput;
 import ic2.api.recipe.Recipes;
 import wanion.unidict.UniDict;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 final class IC2Integration extends AbstractIntegrationThread
@@ -25,6 +28,7 @@ final class IC2Integration extends AbstractIntegrationThread
     @Override
     public String call()
     {
+        logApiFlavour();
         try {
             fixMachinesOutputs(Recipes.centrifuge.getRecipes());
             fixMachinesOutputs(Recipes.metalformerRolling.getRecipes());
@@ -37,9 +41,42 @@ final class IC2Integration extends AbstractIntegrationThread
         return threadName + "The world appears to be entirely industrialized.";
     }
 
+    /**
+     * Форк IC2 (Max-Haswell/Industrial-Craft-2) объявляет маркер раскладки API:
+     * {@code Info.API_FLAVOUR} / {@code RecipeApiVersion.API_FLAVOUR}. Читаем его
+     * рефлексией, чтобы не зависеть от версии dev-jar'а при компиляции.
+     */
+    private void logApiFlavour()
+    {
+        for (final String className : new String[]{"ic2.api.info.Info", "ic2.api.recipe.RecipeApiVersion"}) {
+            try {
+                final Object flavour = Class.forName(className).getField("API_FLAVOUR").get(null);
+                if (flavour != null) {
+                    logger.info(threadName + "IC2 recipe API flavour: " + flavour);
+                    return;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /**
+     * Заменяем выходы через {@code put}, а не {@code Map.Entry#setValue}: в форке IC2
+     * {@code getRecipes()} отдаёт обёртку над внутренней картой, где setValue может быть
+     * не поддержан, а put поддержан всегда.
+     */
     private void fixMachinesOutputs(Map<IRecipeInput, RecipeOutput> recipes)
     {
-        for (final Map.Entry<IRecipeInput, RecipeOutput> recipe : recipes.entrySet())
-            recipe.setValue(new RecipeOutput(recipe.getValue().metadata, resourceHandler.getMainItemStackList(recipe.getValue().items)));
+        final Map<IRecipeInput, RecipeOutput> replacements = new HashMap<>();
+        final List<IRecipeInput> keys = new ArrayList<>(recipes.size());
+        for (final Map.Entry<IRecipeInput, RecipeOutput> recipe : recipes.entrySet()) {
+            final RecipeOutput output = recipe.getValue();
+            if (output == null)
+                continue;
+            replacements.put(recipe.getKey(), new RecipeOutput(output.metadata, resourceHandler.getMainItemStackList(output.items)));
+            keys.add(recipe.getKey());
+        }
+        for (final IRecipeInput key : keys)
+            recipes.put(key, replacements.get(key));
     }
 }
