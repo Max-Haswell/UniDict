@@ -1,0 +1,171 @@
+name: Probe GTNH deps
+
+# Пробная сборка против свежих версий модов из maven GTNH
+# (maven.gtnewhorizons.com доступен только из CI — из песочницы он закрыт).
+# Задача: узнать, какие обновления компилируются, и потом закрепить их в release.yml.
+#
+# Запускается вручную (workflow_dispatch) и на изменение этого файла.
+# На релиз не влияет: собирает только compileJava, без публикации.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/probe-gtnh.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    name: Наличие артефактов
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить maven-метаданные
+        run: |
+          set +e
+          MAVEN=https://maven.gtnewhorizons.com
+          ARTIFACTS="CodeChickenLib CodeChickenCore NotEnoughItems GTNHLib ModularUI \
+          CoFHCore ThermalExpansion ThermalFoundation \
+          EnderCore EnderIO ForestryMC Railcraft TinkersConstruct Mantle \
+          Applied-Energistics-2-NH Applied-Energistics-2-Unofficial \
+          Mekanism Foundry Flaxbeards-Steam-Power Magneticraft Hydraulicraft \
+          AbyssalCraft Electrical-Age ImmersiveEngineering IndustrialCraft-2 NuclearCraft"
+          {
+            echo "| Артефакт | releases | snapshots | latest |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for art in $ARTIFACTS; do
+            rel="—"; snap="—"; latest="—"
+            for repo in releases snapshots; do
+              url="$MAVEN/$repo/com/github/GTNewHorizons/$art/maven-metadata.xml"
+              code=$(curl -s -o /tmp/meta.xml -m 20 -w '%{http_code}' "$url")
+              if [ "$code" = "200" ]; then
+                v=$(sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' /tmp/meta.xml | head -1)
+                [ -z "$v" ] && v=$(sed -n 's:.*<release>\(.*\)</release>.*:\1:p' /tmp/meta.xml | head -1)
+                [ "$repo" = "releases" ] && rel="$v" || snap="$v"
+                [ "$latest" = "—" ] && latest="$v"
+              fi
+            done
+            echo "| $art | $rel | $snap | $latest |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$art: releases=$rel snapshots=$snap"
+          done
+
+  probe:
+    name: Проба ${{ matrix.set }}
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - set: cc-nei
+            artifacts: "CodeChickenLib CodeChickenCore NotEnoughItems"
+            remove: "CodeChickenLib-* CodeChickenCore-* NotEnoughItems-*"
+          - set: enderio
+            artifacts: "EnderCore EnderIO"
+            remove: "EnderCore-* EnderIO-*"
+          - set: forestry
+            artifacts: "ForestryMC"
+            remove: "forestry_*"
+          - set: railcraft
+            artifacts: "Railcraft"
+            remove: "Railcraft_* railcraft-*"
+          - set: tconstruct
+            artifacts: "TinkersConstruct Mantle"
+            remove: "TConstruct-* Mantle-*"
+          - set: ae2
+            artifacts: "Applied-Energistics-2-NH Applied-Energistics-2-Unofficial"
+            remove: "appliedenergistics2-*"
+          - set: cofh
+            artifacts: "CoFHCore ThermalExpansion ThermalFoundation"
+            remove: "CoFHCore-* ThermalExpansion-* ThermalFoundation-*"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Кэш Gradle / ForgeGradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: probe-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: probe-
+
+      - name: Скачать свежие артефакты из maven GTNH
+        id: fetch
+        run: |
+          set -u
+          MAVEN=https://maven.gtnewhorizons.com
+          G=com/github/GTNewHorizons
+          ARTIFACTS="${{ matrix.artifacts }}"
+          REMOVE="${{ matrix.remove }}"
+          ok=0; fail=0
+          for art in $ARTIFACTS; do
+            got=""
+            for repo in releases snapshots; do
+              meta=$(curl -fsSL -m 30 "$MAVEN/$repo/$G/$art/maven-metadata.xml" 2>/dev/null) || continue
+              ver=$(printf '%s' "$meta" | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' | head -1)
+              [ -z "$ver" ] && ver=$(printf '%s' "$meta" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p' | head -1)
+              [ -z "$ver" ] && continue
+              base="$MAVEN/$repo/$G/$art/$ver/$art-$ver"
+              for suf in "-dev.jar" ".jar"; do
+                if curl -fsSL -m 180 -o "/tmp/$art-$ver$suf" "$base$suf" 2>/dev/null; then
+                  if [ "$(stat -c%s "/tmp/$art-$ver$suf")" -gt 10000 ]; then
+                    got="/tmp/$art-$ver$suf"; break
+                  fi
+                fi
+              done
+              [ -n "$got" ] && break
+            done
+            if [ -n "$got" ]; then
+              echo "✓ $art $(basename "$got")"
+              ok=$((ok+1))
+            else
+              echo "✗ $art не найден в maven"
+              fail=$((fail+1))
+            fi
+          done
+          echo "found=$ok missing=$fail" >> "$GITHUB_OUTPUT"
+          [ "$ok" -gt 0 ] || { echo "Ничего не скачано — проба бессмысленна"; exit 1; }
+          # Убираем старые версии тех же модов, чтобы не было двух версий на classpath
+          for pat in $REMOVE; do rm -fv libs/$pat; done
+          cp -v /tmp/*.jar libs/ 2>/dev/null || true
+          ls -1 libs/ | grep -iE "$(echo $ARTIFACTS | tr ' ' '|')" || true
+
+      - name: Компиляция против новых версий
+        id: compile
+        continue-on-error: true
+        run: |
+          set +e
+          ./gradlew compileJava --no-daemon --stacktrace > /tmp/build.log 2>&1
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ $rc -ne 0 ]; then
+            {
+              echo "### ${{ matrix.set }}: компиляция не прошла"
+              echo '```'
+              grep -E "error:|\.java:[0-9]+: error" /tmp/build.log | head -40
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            tail -60 /tmp/build.log
+          else
+            echo "### ${{ matrix.set }}: компиляция успешна ✓" >> "$GITHUB_STEP_SUMMARY"
+            ./gradlew --version | sed -n '1,4p' || true
+          fi
+          exit 0
+
+      - name: Итог
+        run: |
+          echo "${{ matrix.set }}: compile rc=${{ steps.compile.outputs.rc }}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.compile.outputs.rc }}" = "0" ]; then
+            echo "::notice::${{ matrix.set }}: новые версии компилируются"
+          else
+            echo "::warning::${{ matrix.set }}: новые версии НЕ компилируются (см. лог)"
+          fi
