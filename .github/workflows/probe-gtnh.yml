@@ -72,6 +72,14 @@ jobs:
           - set: tconstruct
             artifacts: "TinkersConstruct Mantle"
             remove: "TConstruct-* Mantle-*"
+          - set: fork-ie
+            fork: Max-Haswell/Immersive-Engineering
+            artifacts: "-"
+            remove: "ImmersiveEngineering-*"
+          - set: fork-nc
+            fork: Max-Haswell/Nuclear-Craft
+            artifacts: "-"
+            remove: "NuclearCraft-*"
           - set: ae2
             artifacts: "Applied-Energistics-2-NH Applied-Energistics-2-Unofficial"
             remove: "appliedenergistics2-*"
@@ -101,6 +109,29 @@ jobs:
           set +e
           ARTIFACTS="${{ matrix.artifacts }}"
           REMOVE="${{ matrix.remove }}"
+          FORK="${{ matrix.fork }}"
+          if [ -n "$FORK" ]; then
+            export GH_TOKEN="${{ github.token }}"
+            TAG=$(gh api "repos/$FORK/releases/latest" --jq .tag_name 2>/dev/null)
+            echo "форк $FORK, релиз $TAG"
+            if [ -z "$TAG" ]; then
+              echo "::error title=${{ matrix.set }}::не удалось получить релиз форка"
+              exit 1
+            fi
+            rm -rf /tmp/fork && mkdir -p /tmp/fork
+            gh release download "$TAG" -R "$FORK" -p '*.jar' -D /tmp/fork || true
+            ls -l /tmp/fork
+            count=$(ls -1 /tmp/fork/*.jar 2>/dev/null | wc -l)
+            if [ "$count" -eq 0 ]; then
+              echo "::error title=${{ matrix.set }}::ассеты релиза не скачались"
+              exit 1
+            fi
+            for pat in $REMOVE; do rm -fv libs/$pat || true; done
+            cp -fv /tmp/fork/*.jar libs/
+            echo "--- libs после подмены ---"
+            ls -1 libs/ | grep -iE "ImmersiveEngineering|NuclearCraft" || true
+            exit 0
+          fi
           ok=0; fail=0
           for art in $ARTIFACTS; do
             got=""
