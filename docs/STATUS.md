@@ -76,7 +76,32 @@ mods.unidict.newShapelessRecipeTemplate("nugget", 9, ["ingot"]);
 
 Пример с комментариями — `examples/UniDict.cfg.example`.
 
-## 6. Совместимость
+## 6. Компиляционные версии
+
+В `libs/` лежат закреплённые dev-jar'ы (для локальной сборки), а CI перед сборкой
+подменяет их на свежие из maven GTNH (`nexus.gtnewhorizons.com/repository/public`).
+Проверено workflow `Probe GTNH deps` — все наборы компилируются:
+
+| Мод | В `libs/` | В CI (GTNH) |
+|---|---|---|
+| NotEnoughItems | 1.0.5.120-dev | 2.9.28-GTNH |
+| CodeChickenCore | 1.0.7.47-dev | 1.5.2 |
+| EnderIO / EnderCore | 2.3.0.428 / 0.2.0.36 | 2.11.3 / 0.6.1 |
+| Forestry | 4.2.14.62 | 4.12.3 |
+| Railcraft | 9.12.2.0 | 9.18.2 |
+| Tinkers' Construct / Mantle | 1.8.8 / 0.3.2b | 1.15.7-GTNH / 0.6.0 |
+| Applied Energistics 2 | rv3-beta-6-dev | rv3-beta-999-GTNH |
+| IC2 | 2.2.823-experimental-dev | api-jar последнего релиза форка (`v2.2.884`) |
+
+Артефактов CoFH/Thermal Expansion, Mekanism, Foundry, Flaxbeard's, Magneticraft,
+Hydraulicraft, AbyssalCraft, Electrical Age, Immersive Engineering, NuclearCraft
+в maven GTNH нет — для них остаются версии из `libs/` (IE и IC2 ведутся в наших форках,
+IC2 подтягивается из релиза, IE — из `libs/`).
+
+CodeChickenLib в maven GTNH не публикуется: компиляция идёт с 1.1.3.138 из `libs/`,
+на рантайме версию CCL даёт сама сборка модов.
+
+## 7. Совместимость
 
 * **HaswellCore** (Forge + Bukkit) — штатный FML, NMS/ASM-хуков у UniDict нет;
   рецепты плагинов регистрируются позже наших интеграций и не пересобираются.
@@ -90,7 +115,7 @@ mods.unidict.newShapelessRecipeTemplate("nugget", 9, ["ingot"]);
 
 Подробности — `docs/COMPATIBILITY.md`.
 
-## 7. Что осталось (опционально)
+## 8. Что осталось (опционально)
 
 1. Смоук-тест в игре на реальном сервере (NEI без дублей, лог без ошибок UniDict).
 2. Ресёрчер IC2 под 1.12.2-API — только если форк сменит `API_FLAVOUR` на `"modern"`.

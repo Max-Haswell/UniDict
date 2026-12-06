@@ -75,6 +75,46 @@ jobs:
             echo "::warning::API-артефакт форка IC2 ($TAG) не скачан — сборка на старом industrialcraft-2 из libs/"
           fi
 
+      # Свежие версии модов из maven GTNH (nexus.gtnewhorizons.com, репозиторий public:
+      # maven.gtnewhorizons.com отдаёт 525). Проверено workflow «Probe GTNH deps»:
+      # все наборы компилируются. Шаг необязательный — при любой проблеме остаются
+      # закреплённые версии из libs/.
+      - name: Свежие зависимости GTNH (необязательно)
+        shell: bash
+        run: |
+          set +e
+          MAVEN=https://nexus.gtnewhorizons.com/repository/public
+          G=com/github/GTNewHorizons
+          # артефакт:шаблон старых jar в libs
+          SETS="CodeChickenCore:CodeChickenCore-* NotEnoughItems:NotEnoughItems-* \
+                EnderCore:EnderCore-* EnderIO:EnderIO-* \
+                ForestryMC:forestry_* Railcraft:Railcraft_* \
+                TinkersConstruct:TConstruct-* Mantle:Mantle-* \
+                Applied-Energistics-2-Unofficial:appliedenergistics2-*"
+          for pair in $SETS; do
+            art="${pair%%:*}"; pat="${pair#*:}"
+            meta=$(curl -fsSL -m 45 "$MAVEN/$G/$art/maven-metadata.xml" 2>/dev/null)
+            if [ -z "$meta" ]; then
+              echo "::warning title=GTNH deps::$art: нет maven-metadata.xml, остаётся версия из libs/"
+              continue
+            fi
+            ver=$(printf '%s' "$meta" | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' | head -1)
+            if [ -z "$ver" ]; then
+              ver=$(printf '%s' "$meta" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p' | head -1)
+            fi
+            url="$MAVEN/$G/$art/$ver/$art-$ver-dev.jar"
+            if curl -fsSL -m 300 -o "/tmp/$art-$ver-dev.jar" "$url" 2>/dev/null \
+               && [ "$(stat -c%s "/tmp/$art-$ver-dev.jar")" -gt 10000 ]; then
+              echo "GTNH: $art $ver"
+              for f in libs/$pat; do [ -e "$f" ] && rm -fv "$f"; done
+              cp -fv "/tmp/$art-$ver-dev.jar" libs/
+            else
+              echo "::warning title=GTNH deps::$art $ver: dev-jar не скачался, остаётся версия из libs/"
+            fi
+          done
+          echo "--- итоговые версии ---"
+          ls -1 libs/ | grep -iE "CodeChicken|NotEnoughItems|Ender| forestry_|Railcraft_|TConstruct|Mantle|appliedenergistics" || true
+
       - name: Релизная сборка
         run: |
           chmod +x gradlew
