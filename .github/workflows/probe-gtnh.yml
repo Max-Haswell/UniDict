@@ -100,8 +100,11 @@ jobs:
 
       - name: Скачать свежие артефакты из maven GTNH
         id: fetch
+        shell: bash
         run: |
-          set -u
+          # Внимание: GitHub запускает run-блоки с `bash -e -o pipefail`,
+          # поэтому все проверки пишем через if, а не через `[ ... ] && cmd`.
+          set +e
           MAVEN=https://maven.gtnewhorizons.com
           G=com/github/GTNewHorizons
           ARTIFACTS="${{ matrix.artifacts }}"
@@ -110,33 +113,60 @@ jobs:
           for art in $ARTIFACTS; do
             got=""
             for repo in releases snapshots; do
-              meta=$(curl -fsSL -m 30 "$MAVEN/$repo/$G/$art/maven-metadata.xml" 2>/dev/null) || continue
+              meta=$(curl -fsSL -m 30 "$MAVEN/$repo/$G/$art/maven-metadata.xml" 2>/dev/null)
+              if [ -z "$meta" ]; then
+                echo "  $art: нет maven-metadata.xml в $repo"
+                continue
+              fi
               ver=$(printf '%s' "$meta" | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' | head -1)
-              [ -z "$ver" ] && ver=$(printf '%s' "$meta" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p' | head -1)
-              [ -z "$ver" ] && continue
+              if [ -z "$ver" ]; then
+                ver=$(printf '%s' "$meta" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p' | head -1)
+              fi
+              if [ -z "$ver" ]; then
+                echo "  $art: метаданные без версии в $repo"
+                continue
+              fi
               base="$MAVEN/$repo/$G/$art/$ver/$art-$ver"
               for suf in "-dev.jar" ".jar"; do
-                if curl -fsSL -m 180 -o "/tmp/$art-$ver$suf" "$base$suf" 2>/dev/null; then
-                  if [ "$(stat -c%s "/tmp/$art-$ver$suf")" -gt 10000 ]; then
-                    got="/tmp/$art-$ver$suf"; break
-                  fi
+                url="$base$suf"
+                code=$(curl -sL -m 300 -o "/tmp/$art-$ver$suf" -w '%{http_code}' "$url")
+                size=$(stat -c%s "/tmp/$art-$ver$suf" 2>/dev/null || echo 0)
+                echo "  $art $ver$suf: HTTP $code, $size байт"
+                if [ "$code" = "200" ] && [ "$size" -gt 10000 ]; then
+                  got="/tmp/$art-$ver$suf"
+                  break
                 fi
               done
-              [ -n "$got" ] && break
+              if [ -n "$got" ]; then
+                echo "✓ $art $ver ($repo)"
+                ok=$((ok+1))
+                break
+              fi
             done
-            if [ -n "$got" ]; then
-              echo "✓ $art $(basename "$got")"
-              ok=$((ok+1))
-            else
-              echo "✗ $art не найден в maven"
+            if [ -z "$got" ]; then
+              echo "::warning title=${{ matrix.set }}::$art: артефакт не найден в maven GTNH"
               fail=$((fail+1))
             fi
           done
           echo "found=$ok missing=$fail" >> "$GITHUB_OUTPUT"
-          [ "$ok" -gt 0 ] || { echo "Ничего не скачано — проба бессмысленна"; exit 1; }
+          {
+            echo "### ${{ matrix.set }}: скачано $ok, не найдено $fail"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ok" -eq 0 ]; then
+            echo "::error title=${{ matrix.set }}::ни один артефакт не скачан — проба бессмысленна"
+            exit 1
+          fi
           # Убираем старые версии тех же модов, чтобы не было двух версий на classpath
-          for pat in $REMOVE; do rm -fv libs/$pat; done
-          cp -v /tmp/*.jar libs/ 2>/dev/null || true
+          for pat in $REMOVE; do
+            rm -fv libs/$pat || true
+          done
+          for f in /tmp/*.jar; do
+            case "$f" in
+              */${{ matrix.set }}-*) continue ;;   # на случай совпадения имён
+            esac
+            cp -fv "$f" libs/ || true
+          done
+          echo "--- libs после подмены ---"
           ls -1 libs/ | grep -iE "$(echo $ARTIFACTS | tr ' ' '|')" || true
 
       - name: Компиляция против новых версий
