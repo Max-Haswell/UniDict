@@ -17,6 +17,7 @@ import com.google.common.collect.ArrayListMultimap;
 import gnu.trove.set.TIntSet;
 import gnu.trove.set.hash.TIntHashSet;
 import net.minecraft.item.ItemStack;
+import wanion.unidict.Config;
 import wanion.unidict.MetaItem;
 import wanion.unidict.UniDict;
 import wanion.unidict.UniOreDictionary;
@@ -29,6 +30,8 @@ import java.util.stream.Collectors;
 
 final class IEIntegration extends AbstractIntegrationThread
 {
+    private final boolean duplicateRemoval = Config.ieIntegrationDuplicateRemoval;
+
     IEIntegration()
     {
         super("Immersive Engineering");
@@ -82,7 +85,7 @@ final class IEIntegration extends AbstractIntegrationThread
                 continue;
             final ItemStack input = UniOreDictionary.getFirstEntry(crusherRecipe.oreInputString);
             final int recipeId = MetaItem.getCumulative(input, correctOutput);
-            if (!uniques.contains(recipeId)) {
+            if (!duplicateRemoval || !uniques.contains(recipeId)) {
                 if (crusherRecipe.secondaryOutput == null)
                     correctRecipes.add(new CrusherRecipe(correctOutput, crusherRecipe.input, crusherRecipe.energy));
                 else
@@ -106,7 +109,7 @@ final class IEIntegration extends AbstractIntegrationThread
             if (output == metalPressRecipe.output)
                 continue;
             final int id = MetaItem.getCumulative(output, metalPressRecipe.mold.stack);
-            if (!uniques.contains(id)) {
+            if (!duplicateRemoval || !uniques.contains(id)) {
                 correctRecipes.put(metalPressRecipe.mold, new MetalPressRecipe(output, metalPressRecipe.input, metalPressRecipe.mold.stack, metalPressRecipe.energy));
                 uniques.add(id);
             }

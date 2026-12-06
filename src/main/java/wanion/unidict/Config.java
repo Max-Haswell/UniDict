@@ -77,6 +77,9 @@ public final class Config
     public static final Set<String> childrenOfMetals = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("childrenOfMetals", resources, new String[]{"ore", "dustTiny", "chunk", "dust", "nugget", "ingot", "block", "plate", "gear"}, "what kind of child do you want to make a standard?\n"))));
     public static final List<String> resourceBlackList = Arrays.asList(config.getStringList("resourceBlackList", resources, new String[]{"Aluminium"}, "resources to be black-listed.\nthis exists to avoid duplicates.\nthis affect the API."));
     public static final List<String> recipeToIgnoreList = Arrays.asList(config.getStringList("recipeToIgnoreList", resources, new String[]{}, "Outputs of recipes that Crafting Integration should not touch.\nFormat: modid:item#meta"));
+    public static final List<String> furnaceInputsToIgnore = Arrays.asList(config.getStringList("furnaceInputsToIgnore", resources, new String[]{}, "Inputs (modid:item#meta) that Furnace Integration must not touch."));
+    public static final List<String> furnaceOutputsToIgnore = Arrays.asList(config.getStringList("furnaceOutputsToIgnore", resources, new String[]{}, "Outputs (modid:item#meta) that Furnace Integration must not touch."));
+
     public static final String[] reflectiveRecipeRegistries = config.getStringList("reflectiveRecipeRegistries", resources, new String[]{}, "Static recipe registries to unify with reflection (no dev-jar needed).\nFormat: fully.qualified.ClassName#fieldName");
 
     public static final boolean registerNewCraftingIngredientsAsItemStacks = config.getBoolean("registerNewCraftingIngredientsAsItemStacks", general, false, "If enabled, ingredients of all new recipes created by Crafting Integration will be registered as ItemStacks.\nEnable this if you don't like cycling through possibilities in NEI.");
@@ -88,11 +91,14 @@ public final class Config
     // modules
     private static final String modules = "modules";
     private static final String reflectionIntegrations = "reflectionIntegrations";
+    private static final String integrations = "integrations";
 
     public static final boolean actuallyAdditionsIntegration = config.getBoolean("actuallyAdditions", reflectionIntegrations, true, "Actually Additions integration (reflection-based, no jar needed).");
     public static final boolean techRebornIntegration = config.getBoolean("techReborn", reflectionIntegrations, true, "TechReborn integration (reflection-based, no jar needed).");
     public static final boolean bloodMagicIntegration = config.getBoolean("bloodMagic", reflectionIntegrations, true, "Blood Magic integration (reflection-based, no jar needed).");
 
+
+    public static final boolean ieIntegrationDuplicateRemoval = config.getBoolean("ieIntegrationDuplicateRemoval", integrations, true, "Remove duplicate recipes in Immersive Engineering Integration?");
 
     static final boolean integrationModule = config.getBoolean("integration", modules, true, "Integration Module enabled?\nif false all the Integrations will be disabled.\nthis will affect non-standalone tweak.\n");
     static final boolean modConfigModule = config.getBoolean("modConfig", modules, true, "Mod Config Module enabled?\nif false UniDict will not modify other mods' configs to achieve unification.\n");
