@@ -8,6 +8,7 @@ package wanion.unidict.integration;
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import cpw.mods.fml.common.Loader;
 import net.minecraftforge.common.config.Configuration;
 import wanion.unidict.common.Reference;
 import wanion.unidict.module.AbstractModule;
@@ -90,6 +91,12 @@ public final class IntegrationModule extends AbstractModule
             manager.add(RailcraftIntegration.class);
         if (isEnabled(config, "thermalExpansion", teIntegration))
             manager.add(TEIntegration.class);
+        // Интеграции №15 из 3.0.10: модов нет в libs, поэтому только рефлексия и только
+        // если мод реально загружен.
+        if (Loader.isModLoaded("ActuallyAdditions") && isEnabled(config, "actuallyAdditions", actuallyAdditionsIntegration))
+            manager.add(ActuallyAdditionsIntegration.class);
+        if (Loader.isModLoaded("TechReborn") && isEnabled(config, "techReborn", techRebornIntegration))
+            manager.add(TechRebornIntegration.class);
 
         MOD_INTEGRATIONS.forEach(manager::add);
 

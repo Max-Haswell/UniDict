@@ -85,6 +85,11 @@ public final class Config
 
     // modules
     private static final String modules = "modules";
+    private static final String reflectionIntegrations = "reflectionIntegrations";
+
+    public static final boolean actuallyAdditionsIntegration = config.getBoolean("actuallyAdditions", reflectionIntegrations, true, "Actually Additions integration (reflection-based, no jar needed).");
+    public static final boolean techRebornIntegration = config.getBoolean("techReborn", reflectionIntegrations, true, "TechReborn integration (reflection-based, no jar needed).");
+
     static final boolean integrationModule = config.getBoolean("integration", modules, true, "Integration Module enabled?\nif false all the Integrations will be disabled.\nthis will affect non-standalone tweak.\n");
     static final boolean modConfigModule = config.getBoolean("modConfig", modules, true, "Mod Config Module enabled?\nif false UniDict will not modify other mods' configs to achieve unification.\n");
 
