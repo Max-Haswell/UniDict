@@ -43,7 +43,19 @@ dependencies {
     // (deobf-версии для dev-окружения). Без этой строки проект не компилируется:
     // пакеты ic2.*, mekanism.*, forestry.*, cofh.*, blusunrize.*, appeng.* и др.
     // не резолвятся ни из одного maven-репозитория.
-    compile fileTree(dir: 'libs', include: ['*.jar'])
+    // Если CI скачал api-артефакт форка IC2 (Max-Haswell/Industrial-Craft-2),
+    // компилируемся против него, а старый industrialcraft-2-*.jar из libs/ исключаем,
+    // чтобы не было двух версий ic2.* на classpath.
+    def forkIc2Api = fileTree(dir: 'libs', include: ['Industrial.Craft.2-*-api.jar'])
+    if (!forkIc2Api.isEmpty()) {
+        println "UniDict: компиляция против API форка IC2: ${forkIc2Api.files*.name}"
+        forkIc2Api.each { }
+        def baseLibs = fileTree(dir: 'libs', include: ['*.jar']).filter { f -> !f.name.startsWith('industrialcraft-2-') }
+        compile baseLibs
+        compile forkIc2Api
+    } else {
+        compile fileTree(dir: 'libs', include: ['*.jar'])
+    }
 
     // Заглушки API MineTweaker3/CraftTweaker 3.5.0 — только для компиляции плагина,
     // в jar мода не попадают (реальный API даёт сам CraftTweaker на рантайме).

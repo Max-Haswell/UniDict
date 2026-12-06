@@ -55,6 +55,22 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
+      # API-артефакт форка IC2 (Max-Haswell/Industrial-Craft-2): если он доступен,
+      # UniDict компилируется против реального API форка, а не против старого 2.2.823.
+      # Шаг необязательный: при недоступности остаётся jar из libs/.
+      - name: API форка IC2 (необязательно)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          TAG="$(gh api repos/Max-Haswell/Industrial-Craft-2/releases/latest --jq .tag_name 2>/dev/null || true)"
+          if [ -z "$TAG" ]; then
+            echo "::warning::Не удалось определить последний релиз форка IC2 — сборка на jar из libs/"
+            exit 0
+          fi
+          gh release download "$TAG" -R Max-Haswell/Industrial-Craft-2 -p 'Industrial.Craft.2-*-api.jar' -D libs/ || true
+          ls -la libs/ | grep -i 'Industrial.Craft.2' || echo "API-артефакт форка не скачан"
+
       - name: Релизная сборка
         run: |
           chmod +x gradlew
