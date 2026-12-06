@@ -57,6 +57,15 @@ public final class Util
         return null;
     }
 
+    public static boolean hasField(Class<?> clas, String name) {
+        try {
+            clas.getDeclaredField(name);
+            return true;
+        } catch (NoSuchFieldException e) {
+            return false;
+        }
+    }
+
     public static <E> void setField(Class clas, String name, Object instance, E newInstance) {
         try {
             final Field field = clas.getDeclaredField(name);

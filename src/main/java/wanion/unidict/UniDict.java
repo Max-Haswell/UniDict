@@ -24,6 +24,7 @@ import wanion.unidict.integration.AbstractIntegrationThread;
 import wanion.unidict.integration.IntegrationModule;
 import wanion.unidict.module.AbstractModule;
 import wanion.unidict.module.ModuleHandler;
+import wanion.unidict.modconfig.ModConfigModule;
 import wanion.unidict.resource.ResourceHandler;
 import wanion.unidict.resource.UniResourceHandler;
 
@@ -81,6 +82,8 @@ public final class UniDict
     public void init(final FMLInitializationEvent event)
     {
         uniResourceHandler.init();
+        // Модули, чьи треды помечены LoadStage.INIT (например, правка чужих конфигов).
+        moduleHandler.startModules(event);
     }
 
     @Mod.EventHandler
@@ -104,6 +107,8 @@ public final class UniDict
     {
         if (Config.integrationModule)
             moduleHandler.addModule(new IntegrationModule());
+        if (Config.modConfigModule)
+            moduleHandler.addModule(new ModConfigModule());
         return moduleHandler;
     }
 

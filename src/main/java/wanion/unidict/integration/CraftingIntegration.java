@@ -35,8 +35,20 @@ import javax.annotation.Nonnull;
 import java.util.*;
 import java.util.regex.Pattern;
 
-final class CraftingIntegration extends AbstractIntegrationThread
+public final class CraftingIntegration extends AbstractIntegrationThread
 {
+	private static final Set<String> API_IGNORED_MOD_IDS = new HashSet<>();
+
+	/**
+	 * Добавляет modId в чёрный список Crafting Integration (используется
+	 * {@code UniDictAPI#addModIdToCraftingIntegrationBlackList}).
+	 */
+	public static void addModIdToBlackList(@Nonnull final String modId)
+	{
+		if (modId != null && !modId.isEmpty())
+			API_IGNORED_MOD_IDS.add(modId.toLowerCase(Locale.ROOT));
+	}
+
 	private final UniOreDictionary uniOreDictionary = UniDict.getDependencies().get(UniOreDictionary.class);
 	private final List<IRecipe> recipes = RecipeHelper.recipes;
 	private final Map<Class<? extends IRecipe>, IRecipeResearcher<? extends IRecipe, ? extends IRecipe>> shapedResearcherMap = new IdentityHashMap<>();
@@ -185,7 +197,7 @@ final class CraftingIntegration extends AbstractIntegrationThread
 	 */
 	private boolean isIgnoredModRecipe(@Nonnull final IRecipe recipe)
 	{
-		if (Config.ignoreModIdRecipes.isEmpty())
+		if (Config.ignoreModIdRecipes.isEmpty() && API_IGNORED_MOD_IDS.isEmpty())
 			return false;
 		final Package recipePackage = recipe.getClass().getPackage();
 		if (recipePackage == null)
@@ -193,6 +205,9 @@ final class CraftingIntegration extends AbstractIntegrationThread
 		final String packageName = recipePackage.getName().toLowerCase(Locale.ROOT);
 		for (final String modId : Config.ignoreModIdRecipes)
 			if (modId != null && !modId.isEmpty() && packageName.contains(modId.toLowerCase(Locale.ROOT)))
+				return true;
+		for (final String modId : API_IGNORED_MOD_IDS)
+			if (packageName.contains(modId))
 				return true;
 		return false;
 	}

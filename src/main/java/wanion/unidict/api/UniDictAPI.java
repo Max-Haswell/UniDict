@@ -8,11 +8,15 @@ package wanion.unidict.api;
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.ModContainer;
 import gnu.trove.map.hash.THashMap;
 import net.minecraft.item.ItemStack;
 import wanion.unidict.Config;
 import wanion.unidict.UniDict;
+import wanion.unidict.integration.CraftingIntegration;
 import wanion.unidict.resource.Resource;
+import wanion.unidict.resource.ResourceHandler;
 
 import javax.annotation.Nonnull;
 import java.util.Collection;
@@ -64,6 +68,31 @@ public class UniDictAPI implements UniDict.IDependence
     public static int getKind(@Nonnull final String kindName)
     {
         return Resource.getKindOfName(kindName);
+    }
+
+    @Nonnull
+    public ResourceHandler getResourceHandler()
+    {
+        return UniDict.getResourceHandler();
+    }
+
+    /**
+     * Исключает рецепты мода из Crafting Integration (аналог метода из 3.0.10).
+     * В 1.7.10 «владелец» рецепта определяется по пакету его класса.
+     */
+    public static void addModIdToCraftingIntegrationBlackList(@Nonnull final String modId)
+    {
+        CraftingIntegration.addModIdToBlackList(modId);
+    }
+
+    /**
+     * То же, но modId берётся у мода, который сейчас выполняется.
+     */
+    public static void addCurrentModToCraftingIntegrationBlackList()
+    {
+        final ModContainer modContainer = Loader.instance().activeModContainer();
+        if (modContainer != null)
+            addModIdToCraftingIntegrationBlackList(modContainer.getModId());
     }
 
     /**

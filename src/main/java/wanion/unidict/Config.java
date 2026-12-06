@@ -86,6 +86,7 @@ public final class Config
     // modules
     private static final String modules = "modules";
     static final boolean integrationModule = config.getBoolean("integration", modules, true, "Integration Module enabled?\nif false all the Integrations will be disabled.\nthis will affect non-standalone tweak.\n");
+    static final boolean modConfigModule = config.getBoolean("modConfig", modules, true, "Mod Config Module enabled?\nif false UniDict will not modify other mods' configs to achieve unification.\n");
 
     // integration
     public static boolean abyssalCraft;
