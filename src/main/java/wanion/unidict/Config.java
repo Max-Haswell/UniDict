@@ -96,6 +96,7 @@ public final class Config
     public static final boolean actuallyAdditionsIntegration = config.getBoolean("actuallyAdditions", reflectionIntegrations, true, "Actually Additions integration (reflection-based, no jar needed).");
     public static final boolean techRebornIntegration = config.getBoolean("techReborn", reflectionIntegrations, true, "TechReborn integration (reflection-based, no jar needed).");
     public static final boolean bloodMagicIntegration = config.getBoolean("bloodMagic", reflectionIntegrations, true, "Blood Magic integration (reflection-based, no jar needed).");
+    public static final boolean draconicEvolutionIntegration = config.getBoolean("draconicEvolution", reflectionIntegrations, true, "Draconic Evolution integration (reflection-based, no jar needed).");
 
 
     public static final boolean ieIntegrationDuplicateRemoval = config.getBoolean("ieIntegrationDuplicateRemoval", integrations, true, "Remove duplicate recipes in Immersive Engineering Integration?");

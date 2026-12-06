@@ -108,6 +108,8 @@ public final class IntegrationModule extends AbstractModule
             manager.add(TechRebornIntegration.class);
         if (Loader.isModLoaded("AWWayofTime") && isEnabled(config, "bloodMagic", bloodMagicIntegration))
             manager.add(BloodMagicIntegration.class);
+        if (Loader.isModLoaded("DraconicEvolution") && isEnabled(config, "draconicEvolution", draconicEvolutionIntegration))
+            manager.add(DraconicEvolutionIntegration.class);
 
         manager.add(ReflectiveIntegration.class);
 
