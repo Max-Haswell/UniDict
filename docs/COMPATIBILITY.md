@@ -148,3 +148,36 @@ CI-шаг скачивает последний api-артефакт, исклю
 
 Остаётся единственное пожелание: при смене `API_FLAVOUR` на `modern` прислать типы
 ключа/значения `getRecipeMap()` — UniDict переключится по маркеру.
+
+## Как подключить любой мод без dev-jar (рефлексионные реестры)
+
+Встроенные (включаются в `config/UniDict/UniDict.cfg`, категория `reflectionIntegrations`,
+и в `IntegrationModule.cfg`):
+
+| Мод | ModID | Реестр |
+|---|---|---|
+| Actually Additions | `ActuallyAdditions` | `ActuallyAdditionsAPI`: `crusherRecipes`, `ballOfFurReturnItems`, `treasureChestLoot`, `reconstructorLensNoneRecipes`, `coffeeMachineIngredients` |
+| TechReborn | `TechReborn` | `techreborn.api.recipe.RecipeHandler.recipeList` |
+| Blood Magic | `AWWayofTime` | `AltarRecipeRegistry.altarRecipes`/`orbMap`, `AlchemyRecipeRegistry.recipes`, `BindingRegistry.bindingRecipes` |
+| Draconic Evolution | `DraconicEvolution` | `com.brandon3055.draconicevolution.common.lib.OreDoublingRegistry`: `oreResults`, `resultOverrides` |
+| Advanced Rocketry | `advancedRocketry` | `zmaster587.LibVulpes.recipe.RecipesMachine#getInstance#recipeList` (через LibVulpes) |
+
+Свой мод можно подключить **без пересборки UniDict** — двумя способами:
+
+1. Конфиг `S:reflectiveRecipeRegistries` (секция `resources`):
+   - статическое поле: `полное.имя.Класса#fieldName`
+   - поле синглтона: `полное.имя.Класса#getterName#fieldName`
+     (например `zmaster587.libVulpes.recipe.RecipesMachine#getInstance#recipeList`)
+2. Из кода мода, в `preInit`:
+   ```java
+   UniDictAPI.registerReflectiveRecipeRegistry("my.mod.Registry", "recipeList");
+   UniDictAPI.registerReflectiveRecipeRegistry("my.mod.Registry", "getInstance", "recipeList");
+   ```
+
+Обходятся `Collection`, `Map` (значения), массивы и вложенные списки до глубины 2;
+`ItemStack` заменяются на «главный» предмет ресурса. Если класса/поля/геттера нет —
+в debug-логе появится запись, а игра продолжит загружаться.
+
+Осознанно не подключены: Astral Sorcery, Embers, Industrial Foregoing, Gadgetry,
+Base Metals, Kitsu's ForgeCraft (не существуют в 1.7.10), Chickens (репозиторий 1.7.10
+недоступен, API не проверено).
