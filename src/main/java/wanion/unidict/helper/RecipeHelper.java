@@ -65,12 +65,12 @@ public final class RecipeHelper
         return shape;
     }
 
-    public static void singleWayCompressionRecipe(@Nonnull final List<Resource> smallerAndBiggerResources, final long smaller, final long bigger)
+    public static void singleWayCompressionRecipe(@Nonnull final List<Resource> smallerAndBiggerResources, final int smaller, final int bigger)
     {
         smallerAndBiggerResources.forEach(r -> recipes.add(new ShapedOreRecipe(r.getChild(bigger).getMainEntry(), "SSS", "SSS", "SSS", 'S', r.getChild(smaller).name)));
     }
 
-    public static void resourcesToCompressionRecipes(@Nonnull final Collection<Resource> resources, final long... smallerToBigger)
+    public static void resourcesToCompressionRecipes(@Nonnull final Collection<Resource> resources, final int... smallerToBigger)
     {
         UniResourceContainer smaller, bigger;
         for (Resource resource : resources)
