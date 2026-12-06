@@ -9,6 +9,8 @@ package wanion.unidict.api;
  */
 
 import gnu.trove.map.hash.THashMap;
+import net.minecraft.item.ItemStack;
+import wanion.unidict.Config;
 import wanion.unidict.UniDict;
 import wanion.unidict.resource.Resource;
 
@@ -54,5 +56,16 @@ public class UniDictAPI implements UniDict.IDependence
     public List<Resource> getResources(@Nonnull final long... kinds)
     {
         return Resource.getResources(resources, kinds);
+    }
+
+    /**
+     * Добавляет ItemStack в список игнорируемых: он не попадает в
+     * {@code ResourceHandler} (не участвует в унификации и не отдаётся API).
+     * Аналог {@code UniDictAPI.addItemStackToBlackList} из 3.0.10.
+     */
+    public static void addItemStackToBlackList(@Nonnull final ItemStack itemStack)
+    {
+        if (itemStack != null)
+            Config.itemStacksToIgnore.add(itemStack);
     }
 }

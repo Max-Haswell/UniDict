@@ -8,11 +8,13 @@ package wanion.unidict.resource;
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import gnu.trove.set.TIntSet;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import wanion.unidict.Config;
 import wanion.unidict.MetaItem;
 import wanion.unidict.UniOreDictionary;
+import wanion.unidict.common.SpecificEntryItemStackComparator;
 import wanion.unidict.common.SpecificKindItemStackComparator;
 import wanion.unidict.common.Util;
 import wanion.unidict.helper.NEIHelper;
@@ -115,14 +117,24 @@ public final class UniResourceContainer
             return;
         if (UniResourceHandler.getKindBlackSet().contains(kind))
             return;
+        if (Config.hideInNEIEntryBlackSet.contains(name))
+            return;
+        if (Config.hideInNEIResourceBlackSet.contains(name.replace(Resource.getNameOfKind(kind), "")))
+            return;
         // если entry/kind исключены из keepOneEntry, то по конфигу их можно не прятать
         if (Config.keepOneEntry && Config.keepOneEntryDisableHideFromNEI && !isKeepOneEntryAllowed())
             return;
-        entries.subList(1, entries.size()).forEach(NEIHelper::hide);
+        final TIntSet neiItemBlackSet = UniResourceHandler.getNEIItemBlackSet();
+        entries.subList(1, entries.size()).forEach(itemStack -> {
+            if (!neiItemBlackSet.contains(MetaItem.get(itemStack)))
+                NEIHelper.hide(itemStack);
+        });
     }
 
     public Comparator<ItemStack> getComparator()
     {
+        if (enableSpecificEntrySort && SpecificEntryItemStackComparator.hasComparatorForEntry(name))
+            return SpecificEntryItemStackComparator.getComparatorFor(name);
         return enableSpecificKindSort ? SpecificKindItemStackComparator.getComparatorFor(kind) : Util.itemStackComparatorByModName;
     }
 

@@ -12,7 +12,9 @@ import com.google.common.collect.Sets;
 import gnu.trove.map.TLongObjectMap;
 import gnu.trove.map.hash.THashMap;
 import gnu.trove.map.hash.TLongObjectHashMap;
+import gnu.trove.set.TIntSet;
 import gnu.trove.set.TLongSet;
+import gnu.trove.set.hash.TIntHashSet;
 import gnu.trove.set.hash.TLongHashSet;
 import cpw.mods.fml.common.registry.GameData;
 import net.minecraft.item.Item;
@@ -21,6 +23,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.OreDictionary;
 import org.apache.commons.lang3.text.WordUtils;
 import wanion.unidict.Config;
+import wanion.unidict.MetaItem;
 import wanion.unidict.UniDict;
 import wanion.unidict.UniOreDictionary;
 import wanion.unidict.api.UniDictAPI;
@@ -39,6 +42,7 @@ import java.util.regex.Pattern;
 public final class UniResourceHandler
 {
     private static final TLongSet kindBlackSet = new TLongHashSet();
+    private static final TIntSet neiItemBlackSet = new TIntHashSet();
     private static boolean hasInit;
     private final Map<String, Resource> apiResourceMap = new THashMap<>();
     private final Map<String, Resource> resourceMap = new THashMap<>();
@@ -227,6 +231,111 @@ public final class UniResourceHandler
             resourceMap.remove(blackListedResource);
             apiResourceMap.remove(blackListedResource);
         }
+        createAdditionalFiles();
+        createDumps();
+    }
+
+    /**
+     * Подсказка по формату {@code specificEntrySorting.json} — создаётся один раз,
+     * только если включена сортировка по kind/entry.
+     */
+    private void createAdditionalFiles()
+    {
+        if (!Config.enableSpecificEntrySort && !Config.enableSpecificKindSort)
+            return;
+        final File jsonFormatGuideFile = new File("." + Reference.SLASH + "config" + Reference.SLASH + Reference.MOD_NAME + Reference.SLASH + "jsonFormatGuide.txt");
+        if (jsonFormatGuideFile.exists())
+            return;
+        try {
+            if (!jsonFormatGuideFile.createNewFile()) {
+                UniDict.getLogger().error("UniDict couldn't create the jsonFormatGuide.txt file.");
+                return;
+            }
+            try (final BufferedWriter bw = new BufferedWriter(new FileWriter(jsonFormatGuideFile))) {
+                bw.write("In order to use specificEntrySorting.json you must use the following format:");
+                bw.newLine();
+                bw.newLine();
+                bw.write("[");
+                bw.newLine();
+                bw.write("\t{");
+                bw.newLine();
+                bw.write("\t\t\"entryName\" : \"oreCopper\",");
+                bw.newLine();
+                bw.write("\t\t\"modIdPriorityList\" :");
+                bw.newLine();
+                bw.write("\t\t[");
+                bw.newLine();
+                bw.write("\t\t\t\"minecraft\",");
+                bw.newLine();
+                bw.write("\t\t\t\"thermalfoundation\",");
+                bw.newLine();
+                bw.write("\t\t\t\"ic2\"");
+                bw.newLine();
+                bw.write("\t\t]");
+                bw.newLine();
+                bw.write("\t}");
+                bw.newLine();
+                bw.write("]");
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Дампы kinds / entries / unified entries в {@code config/UniDict/dump}.
+     * Как и в 3.0.10, каталог создаётся один раз: чтобы пересоздать — удалите его.
+     */
+    private void createDumps()
+    {
+        if (!Config.kindsDump && !Config.entriesDump && !Config.unifiedEntriesDump)
+            return;
+        final File dumpDir = new File("." + Reference.SLASH + "config" + Reference.SLASH + Reference.MOD_NAME + Reference.SLASH + "dump");
+        if (dumpDir.exists())
+            return;
+        if (!dumpDir.mkdirs()) {
+            UniDict.getLogger().error("UniDict couldn't create the dump folder.");
+            return;
+        }
+        try {
+            if (Config.kindsDump)
+                writeLines(new File(dumpDir, "kinds.txt"), Resource.getKinds());
+            if (Config.entriesDump) {
+                final List<String> entries = new ArrayList<>();
+                apiResourceMap.values().forEach(resource -> resource.getChildrenMap().forEachValue(container -> {
+                    entries.add(container.name);
+                    return true;
+                }));
+                writeLines(new File(dumpDir, "entries.txt"), entries);
+            }
+            if (Config.unifiedEntriesDump) {
+                final List<String> unifiedEntries = new ArrayList<>();
+                resourceMap.values().forEach(resource -> resource.getChildrenMap().forEachValue(container -> {
+                    unifiedEntries.add(container.name + " -> " + container.getMainEntry().getDisplayName());
+                    return true;
+                }));
+                writeLines(new File(dumpDir, "unifiedEntries.txt"), unifiedEntries);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void writeLines(final File file, final Collection<String> lines) throws IOException
+    {
+        try (final BufferedWriter bw = new BufferedWriter(new FileWriter(file))) {
+            for (final String line : lines) {
+                bw.write(line);
+                bw.newLine();
+            }
+        }
+    }
+
+    static TIntSet getNEIItemBlackSet()
+    {
+        if (neiItemBlackSet.isEmpty())
+            Util.stringListToItemStackList(Config.hideInNEIItemBlackList).forEach(itemStack -> neiItemBlackSet.add(MetaItem.get(itemStack)));
+        return neiItemBlackSet;
     }
 
     static TLongSet getKindBlackSet()

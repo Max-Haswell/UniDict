@@ -11,6 +11,7 @@ package wanion.unidict.common;
 import gnu.trove.map.TLongObjectMap;
 import gnu.trove.map.TObjectLongMap;
 import gnu.trove.map.hash.TLongObjectHashMap;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import wanion.unidict.Config;
 import wanion.unidict.resource.ResourceHandler;
@@ -46,10 +47,18 @@ public final class SpecificKindItemStackComparator implements Comparator<ItemSta
     @Override
     public int compare(@Nonnull final ItemStack itemStack1, @Nonnull final ItemStack itemStack2)
     {
-        final String stack1ModName = getModName(itemStack1);
+        final String stack1ModName = getModName(itemStack1), stack2ModName = getModName(itemStack2);
         if (Config.keepOneEntry && Config.keepOneEntryModBlackSet.contains(stack1ModName))
             ResourceHandler.addToKeepOneEntryModBlackSet(itemStack1);
-        return getIndex(stack1ModName) < getIndex(itemStack2) ? -1 : 0;
+        final long index1 = getIndex(stack1ModName), index2 = ownerOfKind.get(stack2ModName);
+        if (index1 != index2)
+            return index1 < index2 ? -1 : 1;
+        final int modNameComparison = stack1ModName.compareTo(stack2ModName);
+        if (modNameComparison != 0)
+            return modNameComparison;
+        if (itemStack1.getItem() != itemStack2.getItem())
+            return Integer.compare(Item.getIdFromItem(itemStack1.getItem()), Item.getIdFromItem(itemStack2.getItem()));
+        return Integer.compare(itemStack1.getItemDamage(), itemStack2.getItemDamage());
     }
 
     private long getIndex(ItemStack itemStack)

@@ -771,3 +771,28 @@
 * `WanionCane/UniDict`, ветка `1.7.10`, HEAD `c2fbef6` (наша база).
 * `WanionCane/WanionLib`, ветки `1.7.10` (`1.7.10-1.8`, 23 файла) и `1.12.2` (в т. ч. `RecipeAttributes`, `IRecipeResearcher`, `CraftTweakerHelper`).
 * Лицензия обеих кодовых баз — MPL-2.0; при переносе кода сохранять заголовки и указывать источник.
+
+## 13. Проверка модов из п.15: что реально существует на 1.7.10
+
+Проверено по ветками/тегам и `build.gradle` репозиториев (ForgeGradle 1.2 = 1.7.10, ForgeGradle 2.x = 1.8+).
+
+| Интеграция 3.0.10 | Источник | Вывод для 1.7.10 |
+|---|---|---|
+| Actually Additions | `Ellpeck/ActuallyAdditions`, ветка `1.7.10` | **есть** — переносить |
+| Advanced Rocketry | `Advanced-Rocketry/AdvancedRocketry`, ветка `MC1.7` (ForgeGradle 1.2) | **есть** — переносить |
+| Advanced Solar Panels | `MrFuzzihead/AdvancedSolarPanels-Legacy` (IC2-аддон для 1.7.10) | мод **есть**, но API 1.12 (`IMolecularTransformerRecipeManager`) в 1.7.10 отсутствует → переписать или пропустить |
+| Astral Sorcery | `HellFirePvP/AstralSorcery`, ветки с `1.10.2` | **нет** → N/A |
+| Base Metals | `MinecraftModDevelopment/BaseMetals`, тег `v1.7.4` собирается ForgeGradle 2.1 (1.8.9) | **нет** (1.8+) → N/A |
+| Blood Magic | `WayofTime/BloodMagic`, ветка `1.7.10` | **есть** — переносить |
+| Chickens | `CreeperHost/Chickens` — только 1.19+; 1.7.10-версия была на CurseForge без публичных исходников | под вопросом: только рефлексия по jar, риск высокий → отложить |
+| Draconic Evolution | `Draconic-Inc/Draconic-Evolution`, ветка `1.7.10` | **есть** — переносить |
+| Embers | `MysticMods/Embers`, ветки с 1.14 / release 1.12.2 | **нет** → N/A |
+| Kitsu's ForgeCraft | публичного репозитория нет, мод 1.12+ | **нет** → N/A |
+| Gadgetry Core/Machines | репозиторий недоступен, мод 1.10+ | **нет** → N/A |
+| IC2 Classic | `TinyModularThings/IC2Classic`, ветка `1.7.10` | **есть** — но API `ic2.api.classic.*` другой, переписывать |
+| Industrial Foregoing | `InnovativeOnlineIndustries/Industrial-Foregoing`, ветки с `1.11.2` | **нет** (в 1.7.10 аналог — MFR) → N/A |
+| TechReborn | `TechReborn/TechReborn`, ветка `1.7.10` | **есть** — переносить |
+| Villager | ваниль 1.7.10, API торговли другой | переписать/отложить |
+| RailCraft / IC2 / Mekanism / TE / IE / Forestry / EnderIO / AE2 / Magneticraft / AbyssalCraft | уже интегрированы у нас | обновить до версий из 3.0.10 |
+
+**Итого по п.15:** из 16 «новых» интеграций 3.0.10 на 1.7.10 реально переносимы **6–7** (Actually Additions, Advanced Rocketry, Blood Magic, Draconic Evolution, TechReborn, IC2 Classic, возможно ASP), остальные — N/A или под вопросом.
