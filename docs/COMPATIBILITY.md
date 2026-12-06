@@ -127,3 +127,24 @@ HEAD `fcd955c`):
 Что осталось попросить у форка IC2: **P5** — публиковать `Industrial.Craft.2-<ver>-api.jar`
 (только `ic2/api/**` + `ic2/core/AdvRecipe*.class`, из того же `zipTree`), чтобы аддонам
 не тащить 6 МБ dev-jar'а в `libs/`.
+
+## Итог по заданию №2 форка IC2 (v2.2.882, 2026-12-06)
+
+| Пункт | Статус | Проверка со стороны UniDict |
+|---|---|---|
+| P1 проверка API в каждом jar | ✅ | есть `scripts/check_api_contract.py`, гоняется на client/server/dev/api |
+| P2 согласованность `API_FLAVOUR` | ✅ | режим `source` падает до компиляции при расхождении маркера и раскладки |
+| P3 мутабельность `getRecipes()` | ✅ | рантайм-тест: `put` читается обратно и через `getRecipes()`, и через `getOutputFor` |
+| P4 `blockCutter` | ✅ | в релизе v2.2.882 `Recipes.java` в исходниках: все поля 2.2.828 + `@Deprecated blockCutter` = `metalformerCutting` |
+| P5 api-jar | ✅ | `Industrial.Craft.2-v2.2.882-api.jar` (75 КБ) в ассетах релиза |
+| P6 смоук с UniDict | ✅ | ловит реальные проблемы: именно он нашёл наш NPE (исправлен в 2.9.43) |
+| P7 порядок миграции | ✅ | `docs/unidict-api-contract.md` в репозитории форка |
+
+**UniDict 2.9.46 и далее компилируется против `Industrial.Craft.2-<ver>-api.jar`:**
+CI-шаг скачивает последний api-артефакт, исключает `industrialcraft-2-*.jar` из classpath
+и печатает warning-аннотацию, если скачать не удалось. Прогон 2.9.46 прошёл без этой
+аннотации, то есть сборка действительно шла на API v2.2.882 — api.jar покрывает всё,
+что нужно аддону (`ic2/api/**`, `ic2/core/AdvRecipe`, `ic2/core/AdvShapelessRecipe`).
+
+Остаётся единственное пожелание: при смене `API_FLAVOUR` на `modern` прислать типы
+ключа/значения `getRecipeMap()` — UniDict переключится по маркеру.
