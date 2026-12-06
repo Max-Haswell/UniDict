@@ -36,15 +36,20 @@ final class ReflectiveIntegration extends AbstractIntegrationThread
         for (final String entry : Config.reflectiveRecipeRegistries) {
             if (entry == null)
                 continue;
-            final int separator = entry.indexOf('#');
-            if (separator <= 0 || separator == entry.length() - 1) {
-                UniDict.getLogger().warn(threadName + "Bad entry in reflectiveRecipeRegistries: \"" + entry + "\" (expected className#fieldName).");
-                continue;
-            }
-            registries.add(new String[]{entry.substring(0, separator).trim(), entry.substring(separator + 1).trim()});
+            // Поддерживаются два формата: className#fieldName (статическое поле)
+            // и className#getterName#fieldName (поле синглтона).
+            final String[] parts = entry.split("#");
+            if (parts.length == 2 && !parts[0].trim().isEmpty() && !parts[1].trim().isEmpty())
+                registries.add(new String[]{parts[0].trim(), parts[1].trim()});
+            else if (parts.length == 3 && !parts[0].trim().isEmpty() && !parts[1].trim().isEmpty() && !parts[2].trim().isEmpty())
+                registries.add(new String[]{parts[0].trim(), parts[1].trim(), parts[2].trim()});
+            else
+                UniDict.getLogger().warn(threadName + "Bad entry in reflectiveRecipeRegistries: \"" + entry + "\" (expected className#fieldName or className#getterName#fieldName).");
         }
         for (final String[] registry : registries)
-            changed += ReflectionUnifier.unifyRegistry(registry[0], registry[1], resourceHandler);
+            changed += registry.length == 2
+                    ? ReflectionUnifier.unifyRegistry(registry[0], registry[1], resourceHandler)
+                    : ReflectionUnifier.unifyInstanceRegistry(registry[0], registry[1], registry[2], resourceHandler);
         return threadName + "Unified " + changed + " items in user-defined recipe registries.";
     }
 }

@@ -110,6 +110,8 @@ public final class IntegrationModule extends AbstractModule
             manager.add(BloodMagicIntegration.class);
         if (Loader.isModLoaded("DraconicEvolution") && isEnabled(config, "draconicEvolution", draconicEvolutionIntegration))
             manager.add(DraconicEvolutionIntegration.class);
+        if (Loader.isModLoaded("advancedRocketry") && isEnabled(config, "advancedRocketry", advancedRocketryIntegration))
+            manager.add(AdvancedRocketryIntegration.class);
 
         manager.add(ReflectiveIntegration.class);
 

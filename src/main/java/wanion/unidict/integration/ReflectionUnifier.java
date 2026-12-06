@@ -14,6 +14,7 @@ import wanion.unidict.resource.ResourceHandler;
 
 import javax.annotation.Nonnull;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Collection;
 import java.util.List;
@@ -76,6 +77,43 @@ final class ReflectionUnifier
             UniDict.getLogger().error("[UniDict] Couldn't unify " + className + "." + fieldName + ": " + e);
             return 0;
         }
+    }
+
+    /**
+     * То же, но реестр лежит в поле <b>синглтона</b>: {@code className.getter()#field}
+     * (например, {@code zmaster587.libVulpes.recipe.RecipesMachine#getInstance#recipeList}).
+     */
+    static int unifyInstanceRegistry(@Nonnull final String className, @Nonnull final String getterName, @Nonnull final String fieldName, @Nonnull final ResourceHandler resourceHandler)
+    {
+        final Class<?> registryClass = classOrNull(className);
+        if (registryClass == null)
+            return 0;
+        try {
+            Object instance = null;
+            for (final Method method : registryClass.getDeclaredMethods()) {
+                if (method.getName().equals(getterName) && Modifier.isStatic(method.getModifiers()) && method.getParameterTypes().length == 0) {
+                    method.setAccessible(true);
+                    instance = method.invoke(null);
+                    break;
+                }
+            }
+            if (instance == null) {
+                UniDict.getLogger().debug("[UniDict] " + className + " has no static " + getterName + "().");
+                return 0;
+            }
+            for (Class<?> clazz = registryClass; clazz != null && clazz != Object.class; clazz = clazz.getSuperclass()) {
+                try {
+                    final Field field = clazz.getDeclaredField(fieldName);
+                    field.setAccessible(true);
+                    return unifyValue(field.get(instance), resourceHandler, new int[1], MAX_DEPTH);
+                } catch (NoSuchFieldException ignored) {
+                }
+            }
+            UniDict.getLogger().debug("[UniDict] " + className + " has no field \"" + fieldName + "\".");
+        } catch (Exception e) {
+            UniDict.getLogger().error("[UniDict] Couldn't unify " + className + "." + getterName + "()." + fieldName + ": " + e);
+        }
+        return 0;
     }
 
     /**
