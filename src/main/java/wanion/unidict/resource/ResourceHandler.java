@@ -11,8 +11,12 @@ package wanion.unidict.resource;
 import gnu.trove.map.TIntObjectMap;
 import gnu.trove.map.hash.THashMap;
 import gnu.trove.map.hash.TIntObjectHashMap;
+import gnu.trove.set.TIntSet;
+import gnu.trove.set.hash.TIntHashSet;
 import net.minecraft.item.ItemStack;
+import wanion.unidict.Config;
 import wanion.unidict.MetaItem;
+import wanion.unidict.common.Util;
 import wanion.unidict.UniDict.IDependence;
 
 import javax.annotation.Nonnull;
@@ -134,11 +138,15 @@ public final class ResourceHandler implements IDependence
 
     void populateIndividualStackAttributes()
     {
+        final TIntSet itemStackToIgnoreHashSet = new TIntHashSet();
+        Util.stringListToItemStackList(Config.itemStacksNamesToIgnore).forEach(itemStack -> itemStackToIgnoreHashSet.add(MetaItem.get(itemStack)));
+        Config.itemStacksToIgnore.forEach(itemStack -> itemStackToIgnoreHashSet.add(MetaItem.get(itemStack)));
         resources.forEach(resource -> resource.getChildrenMap().forEachValue(container -> {
             containerMap.put(container.name, container);
             final UniAttributes uniAttributes = new UniAttributes(resource, container);
             for (final int hash : container.getHashes())
-                individualStackAttributes.put(hash, uniAttributes);
+                if (!itemStackToIgnoreHashSet.contains(hash))
+                    individualStackAttributes.put(hash, uniAttributes);
             return true;
         }));
     }

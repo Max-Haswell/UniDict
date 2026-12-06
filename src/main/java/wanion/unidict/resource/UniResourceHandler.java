@@ -78,6 +78,8 @@ public final class UniResourceHandler
 
     public void preInit()
     {
+        if (Config.libraryMode)
+            return;
         if (Config.tinkersConstruct) {
             for (String metal : new String[]{"Iron", "Gold", "Copper", "Tin", "Aluminum"})
                 UniOreDictionary.removeFromElsewhere("oreberry" + metal);
@@ -89,6 +91,8 @@ public final class UniResourceHandler
 
     public void init()
     {
+        if (Config.libraryMode)
+            return;
         createResources();
     }
 
@@ -154,6 +158,8 @@ public final class UniResourceHandler
 
     public void postInit()
     {
+        if (Config.libraryMode)
+            return;
         apiResourceMap.values().parallelStream().forEach(Resource::updateEntries);
         Resource customResource;
         for (String customEntry : Config.customUnifiedResources.keySet())

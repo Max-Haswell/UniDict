@@ -13,6 +13,7 @@ import gnu.trove.impl.unmodifiable.TUnmodifiableObjectLongMap;
 import gnu.trove.map.TObjectLongMap;
 import gnu.trove.map.hash.THashMap;
 import gnu.trove.map.hash.TObjectLongHashMap;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.config.Configuration;
 import org.apache.commons.lang3.text.WordUtils;
 import wanion.unidict.common.Reference;
@@ -39,6 +40,10 @@ public final class Config
     // general configs
     private static final String general = Configuration.CATEGORY_GENERAL;
     public static final boolean keepOneEntry = config.getBoolean("keepOneEntry", general, false, "keep only one entry per ore dict entry?");
+    public static final boolean libraryMode = config.getBoolean("libraryMode", general, false, "Enable this if you have mods that depend on UniDict but you don't like the unification.");
+    public static final List<String> itemStacksNamesToIgnore = Arrays.asList(config.getStringList("itemStacksNamesToIgnore", general, new String[]{}, "ItemStacks that you want to be ignored/not unified.\nExample Format: minecraft:iron_ingot#0"));
+    // наполняется через API в рантайме (см. UniDictAPI#addItemStackToBlackList)
+    public static final List<ItemStack> itemStacksToIgnore = new ArrayList<>();
     public static final boolean inputReplacement = config.getBoolean("inputReplacement", general, false, "Enabling this will remove all non-standard items as input.\nNote: this will only affect machines that doesn't use OreDictionary.");
     public static final Set<String> keepOneEntryModBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("keepOneEntryModBlackList", Configuration.CATEGORY_GENERAL, new String[]{}, "mods listed here will be blacklisted in keepOneEntry.\nmust be the exact modID."))));
     public static boolean autoHideInNEI;

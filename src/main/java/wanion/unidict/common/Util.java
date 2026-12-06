@@ -9,12 +9,17 @@ package wanion.unidict.common;
  */
 
 import cpw.mods.fml.common.registry.GameData;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import wanion.unidict.Config;
 import wanion.unidict.resource.ResourceHandler;
 
+import javax.annotation.Nonnull;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 
 import static wanion.unidict.Config.enableSpecificKindSort;
 import static wanion.unidict.Config.ownerOfEveryThing;
@@ -58,6 +63,34 @@ public final class Util
             field.setAccessible(true);
             field.set(instance, newInstance);
         } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    /**
+     * Разбирает список строк вида {@code modid:item#meta} в ItemStack'и.
+     * Используется конфигом ({@code itemStacksNamesToIgnore}) и интеграциями.
+     * Некорректные имена и метаданные молча пропускаются.
+     */
+    @Nonnull
+    public static List<ItemStack> stringListToItemStackList(@Nonnull final List<String> stringList) {
+        final List<ItemStack> itemStackList = new ArrayList<>();
+        for (final String itemName : stringList) {
+            if (itemName == null || itemName.isEmpty())
+                continue;
+            final int separatorChar = itemName.indexOf('#');
+            final Item item = Item.REGISTRY.getObject(new ResourceLocation(separatorChar == -1 ? itemName : itemName.substring(0, separatorChar)));
+            if (item == null)
+                continue;
+            int metadata = 0;
+            if (separatorChar != -1) {
+                try {
+                    metadata = Integer.parseInt(itemName.substring(separatorChar + 1));
+                } catch (NumberFormatException ignored) {
+                    continue;
+                }
+            }
+            itemStackList.add(new ItemStack(item, 1, metadata));
+        }
+        return itemStackList;
     }
 
     public static String getModName(final ItemStack itemStack) {

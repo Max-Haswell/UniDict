@@ -62,17 +62,18 @@ public final class UniOreDictionary implements IDependence
 
     public static List<ItemStack> get(final Integer oreDictId)
     {
-        return checkId(oreDictId) ? idToStack.get(oreDictId) : null;
+        return checkId(oreDictId, idToStack) ? idToStack.get(oreDictId) : null;
     }
 
     public static List<ItemStack> getUn(final Integer oreDictId)
     {
-        return checkId(oreDictId) ? idToStackUn.get(oreDictId) : null;
+        return checkId(oreDictId, idToStackUn) ? idToStackUn.get(oreDictId) : null;
     }
 
     public static List<ItemStack> getUn(@Nonnull final String oreDictName)
     {
-        return idToStackUn.get(nameToId.get(oreDictName));
+        final Integer oreDictId = nameToId.get(oreDictName);
+        return checkId(oreDictId, idToStackUn) ? idToStackUn.get(oreDictId) : null;
     }
 
     public static ItemStack getFirstEntry(final String oreDictName)
@@ -90,7 +91,11 @@ public final class UniOreDictionary implements IDependence
     public static Set<ItemStack> get(final Collection<String> oreDictNames)
     {
         final Set<ItemStack> itemStacks = new HashSet<>();
-        oreDictNames.forEach(name -> idToStack.get(nameToId.get(name)));
+        for (final String oreDictName : oreDictNames) {
+            final List<ItemStack> oreStacks = get(oreDictName);
+            if (oreStacks != null)
+                itemStacks.addAll(oreStacks);
+        }
         return itemStacks;
     }
 
@@ -150,8 +155,8 @@ public final class UniOreDictionary implements IDependence
         return idToName.get(oreDictId);
     }
 
-    private static boolean checkId(final Integer oreDictId)
+    private static boolean checkId(final Integer oreDictId, final List<List<ItemStack>> list)
     {
-        return oreDictId != null && oreDictId <= idToStack.size();
+        return oreDictId != null && oreDictId >= 0 && oreDictId < list.size();
     }
 }

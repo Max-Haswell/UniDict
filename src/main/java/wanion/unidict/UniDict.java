@@ -124,7 +124,9 @@ public final class UniDict
     @NetworkCheckHandler
     public boolean matchModVersions(Map<String, String> remoteVersions, Side side)
     {
-        return remoteVersions.containsKey(MOD_ID) && remoteVersions.get(MOD_ID).equals(MOD_VERSION);
+        // Клиент обязан иметь UniDict; сервер может работать и без него
+        // (мод полностью серверный по эффекту), но если он есть — версии должны совпадать.
+        return side == Side.CLIENT ? remoteVersions.containsKey(MOD_ID) : !remoteVersions.containsKey(MOD_ID) || remoteVersions.get(MOD_ID).equals(MOD_VERSION);
     }
 
     public interface IDependence {}
