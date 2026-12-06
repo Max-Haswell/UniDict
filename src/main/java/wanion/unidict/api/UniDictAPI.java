@@ -14,6 +14,7 @@ import gnu.trove.map.hash.THashMap;
 import net.minecraft.item.ItemStack;
 import wanion.unidict.Config;
 import wanion.unidict.UniDict;
+import wanion.unidict.UniOreDictionary;
 import wanion.unidict.integration.CraftingIntegration;
 import wanion.unidict.resource.Resource;
 import wanion.unidict.resource.ResourceHandler;
@@ -93,6 +94,26 @@ public class UniDictAPI implements UniDict.IDependence
         final ModContainer modContainer = Loader.instance().activeModContainer();
         if (modContainer != null)
             addModIdToCraftingIntegrationBlackList(modContainer.getModId());
+    }
+
+    /**
+     * Все унифицированные записи OreDict-имени (то, что после слияния реально лежит
+     * в {@code OreDictionary}); пустой список — записи нет.
+     */
+    @Nonnull
+    public static List<ItemStack> getOreEntries(@Nonnull final String oreName)
+    {
+        final List<ItemStack> entries = UniOreDictionary.getUn(oreName);
+        return entries != null ? entries : java.util.Collections.emptyList();
+    }
+
+    /**
+     * «Главный» ItemStack OreDict-имени (тот, что UniDict оставляет первым в NEI),
+     * либо {@code null}, если записи нет.
+     */
+    public static ItemStack getOreMainEntry(@Nonnull final String oreName)
+    {
+        return UniOreDictionary.getFirstEntry(oreName);
     }
 
     /**
