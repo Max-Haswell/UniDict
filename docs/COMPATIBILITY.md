@@ -76,3 +76,29 @@
 Как только в форке появятся `ic2.core.recipe.AdvRecipe` и `Recipes.getRecipeMap()`,
 UniDict запишет в лог `IC2 uses the 1.12.2 package layout` — это сигнал, что нужен
 ресёрчер под 1.12.2-API (пункт 12 в `docs/PORT-1.12.2-3.0.10.md`).
+
+## Проверка выполнения задания форком IC2 (2026-12-06, релиз форка v2.2.880)
+
+Задание из `docs/IC2-FORK-TASK.md` разобрано агентом форка; что проверено по
+репозиторию `Max-Haswell/Industrial-Craft-2` (ветка `arena/dd5a6d9a-industrial-craft-2`,
+HEAD `fcd955c`):
+
+| Требование | Статус | Чем подтверждается |
+|---|---|---|
+| Маркер раскладки API | **есть** | `ic2/api/info/Info.java` и `ic2/api/recipe/RecipeApiVersion.java` объявляют `public static final String API_FLAVOUR = "legacy"` |
+| Старые менеджеры машин | **есть** | `ic2/core/BasicMachineRecipeManager implements IMachineRecipeManagerExt`, метод `Map<IRecipeInput, RecipeOutput> getRecipes()` сохранён |
+| `getRecipeMap()` с 1.12.2-типами | **не вводится** (и не нужен) | комментарий в `RecipeApiVersion` |
+| Классы `Recipes`, `IRecipeInput`, `RecipeOutput`, `AdvRecipe`, `AdvShapelessRecipe` | **есть в релизных jar** | jar'ы собираются оверлеем поверх `lib/industrialcraft-2-2.2.828-experimental.jar` (`from(zipTree(...))`); в этом jar'е физически лежат `ic2/core/AdvRecipe.class`, `ic2/core/AdvShapelessRecipe.class`, `ic2/api/recipe/{Recipes,IRecipeInput,RecipeOutput,IMachineRecipeManager}.class` |
+| Поля `Recipes` | **на месте** | `macerator`, `extractor`, `compressor`, `centrifuge`, `blastfurance` (с исторической опечаткой), `metalformerExtruding`, `metalformerCutting`, `metalformerRolling`, `oreWashing` |
+| Dev-jar для аддонов | **публикуется** | в релизе `v2.2.880`: `Industrial.Craft.2-v2.2.880-dev.jar` (отдельная задача `devJar`, оверлей над upstream `-dev.jar`, MCP-имена, без реобфускации) |
+
+Замечания на будущее:
+
+- API-классы не лежат в исходниках форка — они наследуются из upstream-jar'а в `lib/`
+  и попадают в релиз оверлеем. Удалять `lib/industrialcraft-2-*-experimental.jar`
+  нельзя, иначе аддоны получат `NoClassDefFoundError`.
+- В 2.2.828 поле называется `metalformerCutting` (не `blockCutter`); UniDict его не использует.
+- Dev-jar нельзя класть в `mods` (это compile-time classpath, у него `IC2-Variant: dev`).
+- UniDict 2.9.38 пишет в лог `IC2 recipe API flavour: legacy` — по этой строке сразу
+  видно, что форк совместим; замену выходов машин делает через `Map#put`, чтобы не
+  зависеть от поддержки `Entry#setValue` во внутренней обёртке форка.
