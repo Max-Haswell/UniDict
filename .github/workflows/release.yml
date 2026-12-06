@@ -32,14 +32,14 @@ jobs:
 
     steps:
       - name: Checkout (полная история и теги — нужны для changelog)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           fetch-tags: true
 
       # ForgeGradle 1.2 и Gradle 2.0 работают только на Java 8.
       - name: JDK 8
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '8'
@@ -58,7 +58,19 @@ jobs:
       - name: Релизная сборка
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace build
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace build 2>&1 | tee build.log
+
+      # Хвост лога уезжает в аннотации check-run: видно в UI и читается через API,
+      # даже если полный лог недоступен.
+      - name: Диагностика падения
+        if: failure()
+        run: |
+          echo "### Хвост лога сборки" >> "$GITHUB_STEP_SUMMARY"
+          { tail -n 40 build.log 2>/dev/null || echo "build.log отсутствует"; } >> "$GITHUB_STEP_SUMMARY"
+          { tail -n 10 build.log 2>/dev/null || true; } | while IFS= read -r line; do
+            printf '::error title=gradle::%s\n' "$line"
+          done
 
       - name: Проверить, что jar собран
         run: |
