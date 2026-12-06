@@ -37,7 +37,7 @@ Applied-Energistics-2-Unofficial:appliedenergistics2-*
 
 # --- релизы форков: "репозиторий:маска ассета:маска старых jar (пусто = не удалять)"
 RELEASE_SETS="
-Max-Haswell/Industrial-Craft-2:Industrial.Craft.2-*-api.jar:
+Max-Haswell/Industrial-Craft-2:Industrial.Craft.2-*-api.jar:industrialcraft-2-*
 Max-Haswell/Immersive-Engineering:Immersive.Engineering-*-client.jar:ImmersiveEngineering-*
 Max-Haswell/Nuclear-Craft:NuclearCraft-*-client.jar:NuclearCraft-*
 "
