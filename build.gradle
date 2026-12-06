@@ -47,7 +47,7 @@ dependencies {
 
     // Заглушки API MineTweaker3/CraftTweaker 3.5.0 — только для компиляции плагина,
     // в jar мода не попадают (реальный API даёт сам CraftTweaker на рантайме).
-    compileOnly project(':ctstubs')
+    compile project(':ctstubs')
 
     // Если когда-нибудь появятся maven-координаты, их можно добавлять так:
     // compile "some.group:artifact:version:classifier"
@@ -55,6 +55,12 @@ dependencies {
 
 tasks.withType(JavaCompile) {
     options.encoding = 'UTF-8'
+}
+
+// Страховка: заглушки API CraftTweaker не должны попасть в релизный jar.
+jar {
+    exclude 'minetweaker/**'
+    exclude 'stanhebben/**'
 }
 
 processResources
