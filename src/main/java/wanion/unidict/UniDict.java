@@ -65,12 +65,14 @@ public final class UniDict
 
     public static ResourceHandler getResourceHandler()
     {
-        return dependencies.get(ResourceHandler.class);
+        // После loadComplete зависимости освобождаются; обращение к ним из
+        // поздних обработчиков (тики, скрипты CraftTweaker) не должно падать.
+        return dependencies != null ? dependencies.get(ResourceHandler.class) : null;
     }
 
     public static UniDictAPI getAPI()
     {
-        return dependencies.get(UniDictAPI.class);
+        return dependencies != null ? dependencies.get(UniDictAPI.class) : null;
     }
 
     @Mod.EventHandler

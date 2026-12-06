@@ -37,6 +37,9 @@ public final class VillagerTradeHandler
     private static final String[] TRADE_FIELDS = {"itemToBuy", "secondItemToBuy", "itemToSell"};
 
     private int tick = 0;
+    // Ссылка кэшируется: после loadComplete UniDict освобождает зависимости,
+    // и повторный UniDict.getResourceHandler() вернёт null.
+    private ResourceHandler resourceHandler;
 
     @SubscribeEvent
     public void onServerTick(@Nonnull final TickEvent.ServerTickEvent event)
@@ -44,7 +47,8 @@ public final class VillagerTradeHandler
         if (event.phase != TickEvent.Phase.END || ++tick < INTERVAL)
             return;
         tick = 0;
-        final ResourceHandler resourceHandler = UniDict.getResourceHandler();
+        if (resourceHandler == null)
+            resourceHandler = UniDict.getResourceHandler();
         final MinecraftServer server = MinecraftServer.getServer();
         if (resourceHandler == null || server == null)
             return;
