@@ -117,53 +117,19 @@ done < <(git diff --numstat "$DIFF_RANGE" -- . ':(exclude)libs/**' \
     | sort -rn | head -25 | cut -f2-)
 
 # ---------------------------------------------------------------- сам документ
+# Описание релиза намеренно короткое: только список коммитов.
+# Технические подробности (ветка, SHA, диффы, файлы) доступны на странице коммита
+# и в GitHub Actions, дублировать их в описании не нужно.
 {
-    printf '# UniDict — сборка `%s`\n\n' "$TAG"
-
-    printf '| Параметр | Значение |\n|---|---|\n'
-    printf '| Ветка | [`%s`](%s/tree/%s) |\n' "$BRANCH" "$repo_url" "$BRANCH"
-    printf '| Коммит | [`%s`](%s/commit/%s) — %s |\n' "$SHORT" "$repo_url" "$SHA" \
-        "$(git show -s --format='%s' "$SHA" | sed 's/|/\\|/g')"
-    printf '| Дата сборки | %s |\n' "$NOW"
-    if [ -n "${MOD_VERSION:-}" ]; then
-        printf '| Версия мода | %s |\n' "$MOD_VERSION"
-    fi
-    if [ -n "$PREV" ]; then
-        printf '| Предыдущая сборка | [`%s`](%s/releases/tag/%s) |\n' "$PREV" "$repo_url" "$PREV"
-    else
-        printf '| Предыдущая сборка | — (первая сборка ветки) |\n'
-    fi
-    printf '| Диапазон | %s |\n' "$RANGE_TITLE"
-    printf '| Коммитов | %s |\n' "$COMMIT_COUNT"
-    printf '| Файлов / строк | %s / +%s / −%s |\n\n' "${TOTAL_FILES:-0}" "${TOTAL_ADD:-0}" "${TOTAL_DEL:-0}"
-
     printf '## Что изменилось\n\n'
     if [ "$COMMIT_COUNT" -gt 0 ]; then
         printf '| # | Коммит | Описание изменения | Автор | Дата | Файлов | Строки |\n'
         printf '|---:|---|---|---|---|---:|---|\n'
         cat "$ROWS"
-        printf '\nКаждый хеш — ссылка на страницу коммита с полным diff.\n\n'
+        printf '\n'
     else
-        printf '_Новых коммитов с прошлой сборки нет — пересборка того же кода._\n\n'
+        printf '_Новых коммитов с прошлой сборки нет — пересборка того же кода._\n'
     fi
-
-    if [ -s "$FILE_ROWS" ]; then
-        printf '## Затронутые файлы (топ-25 по объёму изменений)\n\n'
-        cat "$FILE_ROWS"
-        printf '\n_Файлы `libs/*.jar` и бинарные файлы не перечислены._\n\n'
-    fi
-
-    printf '## Ссылки\n\n'
-    if [ -n "$PREV" ]; then
-        printf -- '- Полный diff: [%s...%s](%s/compare/%s...%s)\n' "$PREV" "$SHORT" "$repo_url" "$PREV" "$SHA"
-    else
-        printf -- '- Полный diff: [вся история до %s](%s/commits/%s)\n' "$SHORT" "$repo_url" "$BRANCH"
-    fi
-    printf -- '- Исходники на этом коммите: [%s](%s/tree/%s)\n' "$SHORT" "$repo_url" "$SHA"
-    if [ -n "${GITHUB_RUN_ID:-}" ]; then
-        printf -- '- Лог сборки: [run #%s](%s/actions/runs/%s)\n' "$GITHUB_RUN_ID" "$repo_url" "$GITHUB_RUN_ID"
-    fi
-    printf '\n---\n\n_Сборка и описание сгенерированы автоматически (GitHub Actions, `%s`)._\n' "$TAG"
 } >"$OUT"
 
 printf 'Release notes: %s (%s коммитов, %s файлов)\n' "$OUT" "$COMMIT_COUNT" "${TOTAL_FILES:-0}"

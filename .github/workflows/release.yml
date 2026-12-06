@@ -149,11 +149,12 @@ jobs:
           mkdir -p release
           cp "build/libs/UniDict-1.7.10-$VER.jar" "release/UniDict-v$VER.jar"
 
+          # В релиз публикуется только jar; описание — из release-notes.md (--notes-file),
+          # сам файл заметок ассетом не заливается.
           gh release create "$TAG" \
             "release/UniDict-v$VER.jar" \
-            release-notes.md \
             --target "$GITHUB_SHA" \
-            --title "UniDict v$VER ($TAG)" \
+            --title "UniDict v$VER" \
             --notes-file release-notes.md \
             --latest
 
