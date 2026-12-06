@@ -75,9 +75,6 @@ jobs:
           - set: ae2
             artifacts: "Applied-Energistics-2-NH Applied-Energistics-2-Unofficial"
             remove: "appliedenergistics2-*"
-          - set: cofh
-            artifacts: "CoFHCore ThermalExpansion ThermalFoundation"
-            remove: "CoFHCore-* ThermalExpansion-* ThermalFoundation-*"
     steps:
       - uses: actions/checkout@v4
 
@@ -153,6 +150,7 @@ jobs:
         shell: bash
         run: |
           set +e
+          chmod +x gradlew
           ./gradlew compileJava --no-daemon --stacktrace > /tmp/build.log 2>&1
           rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
