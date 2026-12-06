@@ -8,6 +8,7 @@ package wanion.unidict;
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.discovery.ASMDataTable;
@@ -25,6 +26,7 @@ import wanion.unidict.integration.AbstractIntegrationThread;
 import wanion.unidict.integration.IntegrationModule;
 import wanion.unidict.module.AbstractModule;
 import wanion.unidict.module.ModuleHandler;
+import wanion.unidict.handler.VillagerTradeHandler;
 import wanion.unidict.modconfig.ModConfigModule;
 import wanion.unidict.plugin.crafttweaker.UniDictCraftTweakerPlugin;
 import wanion.unidict.resource.ResourceHandler;
@@ -80,6 +82,8 @@ public final class UniDict
         uniResourceHandler.preInit();
         if (isCraftTweakerLoaded())
             UniDictCraftTweakerPlugin.preInit();
+        if (Config.villagerIntegration)
+            FMLCommonHandler.instance().bus().register(new VillagerTradeHandler());
     }
 
     @Mod.EventHandler
