@@ -1,0 +1,61 @@
+# Фрагмент config/UniDict/UniDict.cfg с самыми полезными опциями (значения по умолчанию
+# могут отличаться). Файл создаётся сам при первом запуске — правьте его, а не этот пример.
+
+general {
+    # Оставить в OreDict только один предмет на запись (убирает дубли в NEI).
+    B:keepOneEntry=false
+
+    # Не трогать унификацию вовсе (оставить только API для других модов).
+    B:libraryMode=false
+
+    # Ингредиенты новых рецептов регистрировать конкретными предметами, а не OreDict-именами.
+    B:registerNewCraftingIngredientsAsItemStacks=false
+}
+
+inputReplacement {
+    # Заменять входы плавки на «главные» (удаляет нестандартные входы).
+    B:furnace=false
+    # То же для машин Mekanism.
+    B:mekanism=false
+}
+
+resources {
+    # Приоритет модов: первый в списке становится «главным».
+    S:ownerOfEveryThing <
+        minecraft
+        thermalfoundation
+        ic2
+     >
+
+    # Рецепты, которые Crafting Integration не трогает (по выходу).
+    S:recipeToIgnoreList <
+
+     >
+
+    # Рецепты, которые надо удалить (по выходу, формат modid:item#meta).
+    S:recipeToRemoveList <
+
+     >
+
+    # Плавка: входы/выходы, которые Furnace Integration не трогает.
+    S:furnaceInputsToIgnore <
+     >
+    S:furnaceOutputsToIgnore <
+     >
+
+    # Рефлексионные реестры рецептов (см. examples/README.md).
+    S:reflectiveRecipeRegistries <
+     >
+}
+
+integrations {
+    # Удалять дубли в Immersive Engineering Integration.
+    B:ieIntegrationDuplicateRemoval=true
+
+    # Рефлексионные интеграции (моды, для которых нет dev-jar).
+    B:actuallyAdditions=true
+    B:techReborn=true
+    B:bloodMagic=true
+    B:draconicEvolution=true
+    B:advancedRocketry=true
+}
