@@ -30,6 +30,7 @@
 | 15 | `plugin/crafttweaker/UniDictCraftTweakerPlugin` | `applyCrafting`/`applyFurnace` и шаблоны брали `UniDict.getResourceHandler()`/`getAPI()` заново, а после `loadComplete` зависимости обнуляются: скрипт, применённый позже (перезагрузка скриптов), молча ничего не делал | `ResourceHandler` и `UniDictAPI` кэшируются в `applyAll()`; при недоступности — `logError`, а шаблон не помечается применённым (можно повторить) |
 | 16 | `plugin/crafttweaker/...` | Неизвестный kind в whitelist `removeRecipesByKind(kind, [...])` тихо превращался в «ничего не подходит» | Явное предупреждение в лог, некорректный kind не попадает в whitelist |
 | 17 | `plugin/crafttweaker/...` | Дублирующийся импорт `TIntHashSet`, неиспользуемые `LinkedHashSet`/`Set` | Импорты почищены |
+| 18 | `integration/HydraulicraftIntegration` | `inputArray[0]` без проверки длины, `(ItemStack) ((List) input).get(0)` и `(ItemStack) input` без `instanceof`, `uniOreDictionary.getName(input)` мог вернуть `null` и стать входом рецепта | Хелперы `mainStackOfInput`/`oreNameOrDefaultInput`, пустой вход пропускается, не-`ItemStack` значения передаются как есть |
 
 ## Проверено, менять не стал
 
