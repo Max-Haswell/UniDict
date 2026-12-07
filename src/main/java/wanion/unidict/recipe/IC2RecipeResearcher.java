@@ -45,9 +45,9 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
                 if (obj instanceof ItemStack)
                     recipeKeys.add(MetaItem.get(resourceHandler.getMainItemStack((ItemStack) obj)));
                 else if (obj instanceof IRecipeInput)
-                    recipeKeys.add(MetaItem.get(((IRecipeInput) obj).getInputs().get(0)));
+                    recipeKeys.add(MetaItem.get(firstInput((IRecipeInput) obj)));
             } else if (input instanceof IRecipeInput)
-                recipeKeys.add(MetaItem.get(((IRecipeInput) input).getInputs().get(0)));
+                recipeKeys.add(MetaItem.get(firstInput((IRecipeInput) input)));
         }
         recipeKeys.sort();
         for (final TIntIterator recipeKeysIterator = recipeKeys.iterator(); recipeKeysIterator.hasNext(); )
@@ -70,10 +70,10 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
                 if (obj instanceof ItemStack)
                     recipeKeys.add(MetaItem.get(resourceHandler.getMainItemStack((ItemStack) obj)));
                 else if (obj instanceof IRecipeInput)
-                    recipeKeys.add(MetaItem.get(((IRecipeInput) obj).getInputs().get(0)));
+                    recipeKeys.add(MetaItem.get(firstInput((IRecipeInput) obj)));
             }
             else if (input instanceof IRecipeInput)
-                recipeKeys.add(MetaItem.get(((IRecipeInput) input).getInputs().get(0)));
+                recipeKeys.add(MetaItem.get(firstInput((IRecipeInput) input)));
         }
         recipeKeys.sort();
         for (final TIntIterator recipeKeysIterator = recipeKeys.iterator(); recipeKeysIterator.hasNext(); )
@@ -134,16 +134,18 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
                 final Object input = ((List) recipeInput).get(0);
                 if (input instanceof IRecipeInput) {
                     final List<ItemStack> inputs = ((IRecipeInput) input).getInputs();
-                    String bufferOreName = uniOreDictionary.getName(inputs);
-                    newInputs.add(bufferOreName != null ? bufferOreName : (bufferOreName = uniOreDictionary.getName(inputs.get(0))) != null ? bufferOreName : inputs.get(0));
+                    final Object inputOrName = oreNameOrFirstInput(inputs, uniOreDictionary);
+                    if (inputOrName != null)
+                        newInputs.add(inputOrName);
                 } else if (input instanceof ItemStack) {
                     String bufferOreName = uniOreDictionary.getName(input);
                     newInputs.add(bufferOreName != null ? bufferOreName : input);
                 }
             } else if (recipeInput instanceof IRecipeInput) {
                 final List<ItemStack> inputs = ((IRecipeInput) recipeInput).getInputs();
-                String bufferOreName = uniOreDictionary.getName(inputs);
-                newInputs.add(bufferOreName != null ? bufferOreName : (bufferOreName = uniOreDictionary.getName(inputs.get(0))) != null ? bufferOreName : inputs.get(0));
+                final Object inputOrName = oreNameOrFirstInput(inputs, uniOreDictionary);
+                if (inputOrName != null)
+                    newInputs.add(inputOrName);
             } else {
                 String bufferOreName = uniOreDictionary.getName(recipeInput);
                 if (bufferOreName != null)
@@ -166,16 +168,18 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
                 final Object input = ((List) recipeInput).get(0);
                 if (input instanceof IRecipeInput) {
                     final List<ItemStack> inputs = ((IRecipeInput) input).getInputs();
-                    String bufferOreName = uniOreDictionary.getName(inputs);
-                    newInputs.add(bufferOreName != null ? bufferOreName : (bufferOreName = uniOreDictionary.getName(inputs.get(0))) != null ? bufferOreName : inputs.get(0));
+                    final Object inputOrName = oreNameOrFirstInput(inputs, uniOreDictionary);
+                    if (inputOrName != null)
+                        newInputs.add(inputOrName);
                 } else if (input instanceof ItemStack) {
                     String bufferOreName = uniOreDictionary.getName(input);
                     newInputs.add(bufferOreName != null ? bufferOreName : input);
                 }
             } else if (recipeInput instanceof IRecipeInput) {
                 final List<ItemStack> inputs = ((IRecipeInput) recipeInput).getInputs();
-                String bufferOreName = uniOreDictionary.getName(inputs);
-                newInputs.add(bufferOreName != null ? bufferOreName : (bufferOreName = uniOreDictionary.getName(inputs.get(0))) != null ? bufferOreName : inputs.get(0));
+                final Object inputOrName = oreNameOrFirstInput(inputs, uniOreDictionary);
+                if (inputOrName != null)
+                    newInputs.add(inputOrName);
             } else {
                 String bufferOreName = uniOreDictionary.getName(recipeInput);
                 if (bufferOreName != null)
@@ -195,15 +199,16 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
         for (final Object recipeInput : ((AdvRecipe) recipe).input) {
             if (recipeInput instanceof IRecipeInput) {
                 final List<ItemStack> inputs = ((IRecipeInput) recipeInput).getInputs();
-                String bufferOreName = uniOreDictionary.getName(inputs);
-                newInputs.add(bufferOreName != null ? bufferOreName : (bufferOreName = uniOreDictionary.getName(inputs.get(0))) != null ? bufferOreName : inputs.get(0));
+                final Object inputOrName = oreNameOrFirstInput(inputs, uniOreDictionary);
+                if (inputOrName != null)
+                    newInputs.add(inputOrName);
             } else {
                 String bufferOreName = uniOreDictionary.getName(recipeInput);
                 if (bufferOreName != null)
                     newInputs.add(bufferOreName);
                 else if (recipeInput instanceof ItemStack)
                     newInputs.add(resourceHandler.getMainItemStack((ItemStack) recipeInput));
-                else if (recipeInput instanceof List) {
+                else if (recipeInput instanceof List && !((List) recipeInput).isEmpty()) {
                     final Object obj = ((List) recipeInput).get(0);
                     if (obj instanceof ItemStack)
                         newInputs.add(resourceHandler.getMainItemStack((ItemStack) obj));
@@ -211,5 +216,30 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
             }
         }
         return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(newInputs.toArray(), resourceHandler));
+    }
+
+    /**
+     * Первый вход IC2-рецепта: у {@link IRecipeInput#getInputs()} список может быть пустым,
+     * из-за чего раньше был {@code IndexOutOfBoundsException}.
+     */
+    private static ItemStack firstInput(@Nonnull final IRecipeInput recipeInput)
+    {
+        final List<ItemStack> inputs = recipeInput.getInputs();
+        return (inputs == null || inputs.isEmpty()) ? null : inputs.get(0);
+    }
+
+    /**
+     * OreDict-имя для списка входов, иначе первый вход (по имени, если он в OreDict).
+     * Пустой список -> {@code null} (такой вход просто пропускается).
+     */
+    private static Object oreNameOrFirstInput(@Nonnull final List<ItemStack> inputs, @Nonnull final UniOreDictionary uniOreDictionary)
+    {
+        if (inputs == null || inputs.isEmpty())
+            return null;
+        final String oreName = uniOreDictionary.getName(inputs);
+        if (oreName != null)
+            return oreName;
+        final String firstName = uniOreDictionary.getName(inputs.get(0));
+        return firstName != null ? firstName : inputs.get(0);
     }
 }

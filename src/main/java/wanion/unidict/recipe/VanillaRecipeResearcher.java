@@ -69,13 +69,19 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
     public ShapedOreRecipe getNewShapedRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final Object[] newRecipeInputs = new Object[9];
-        final ItemStack[] recipeInputs = ((ShapedRecipes) recipe).recipeItems;
+        final ShapedRecipes shapedRecipe = (ShapedRecipes) recipe;
+        final ItemStack[] recipeInputs = shapedRecipe.recipeItems;
+        // recipeItems лежит построчно: индекс = row * recipeWidth + col.
+        // Раньше индексы читались как col * 3 + row: для 3x3 получалась транспозиция,
+        // а вертикальные рецепты (width = 1) превращались в горизонтальные.
         int i = 0;
-        for (int x = 0; x < ((ShapedRecipes) recipe).recipeWidth; x++) {
-            for (int y = 0; y < ((ShapedRecipes) recipe).recipeHeight; y++) {
+        for (int row = 0; row < shapedRecipe.recipeHeight; row++) {
+            for (int col = 0; col < shapedRecipe.recipeWidth; col++) {
+                if (i >= recipeInputs.length)
+                    break;
                 final ItemStack input = recipeInputs[i++];
                 final String bufferOreName = resourceHandler.getContainerName(input);
-                newRecipeInputs[x * 3 + y] = bufferOreName != null ? bufferOreName : input;
+                newRecipeInputs[row * 3 + col] = bufferOreName != null ? bufferOreName : input;
             }
         }
         return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));

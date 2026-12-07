@@ -135,8 +135,10 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 				if (!evenSmarterRecipeMap.containsKey(recipeKey))
 					evenSmarterRecipeMap.put(recipeKey, Lists.newArrayList(bufferRecipe));
 				else evenSmarterRecipeMap.get(recipeKey).add(bufferRecipe);
+				// Удаляем рецепт только когда ниже будет создана его унифицированная замена.
+				// Раньше рецепты с key == 0 или пустые удалялись без замены и просто терялись.
+				recipeIterator.remove();
 			}
-			recipeIterator.remove();
 		}
 		final TIntObjectMap<RecipeComparator> kindSpecificRecipeComparatorMap = Config.enableSpecificKindSort ? new TIntObjectHashMap<>() : null;
 		final RecipeComparator normalRecipeComparator = !Config.enableSpecificKindSort ? new RecipeComparator(Util.itemStackComparatorByModName) : null;

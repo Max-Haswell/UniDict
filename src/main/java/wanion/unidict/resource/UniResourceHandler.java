@@ -91,7 +91,7 @@ public final class UniResourceHandler
                 UniOreDictionary.removeFromElsewhere("oreberry" + metal);
             try {
                 Util.setField(Class.forName("tconstruct.util.config.PHConstruct"), "tconComesFirst", null, false);
-            } catch (ClassNotFoundException e) { UniDict.getLogger().info(e); }
+            } catch (Exception e) { UniDict.getLogger().info("Tinkers' Construct: couldn't disable tconComesFirst: " + e); }
         }
     }
 
@@ -216,6 +216,12 @@ public final class UniResourceHandler
     {
         if (Config.libraryMode)
             return;
+        // resourceBlackList убираем до построения карт ResourceHandler: раньше записи
+        // blacklisted-ресурсов успевали попасть в individualStackAttributes/containerMap.
+        for (final String blackListedResource : Config.resourceBlackList) {
+            resourceMap.remove(blackListedResource);
+            apiResourceMap.remove(blackListedResource);
+        }
         apiResourceMap.values().parallelStream().forEach(Resource::updateEntries);
         Resource customResource;
         for (String customEntry : Config.customUnifiedResources.keySet())
@@ -225,10 +231,6 @@ public final class UniResourceHandler
             OreDictionary.rebakeMap();
         final ResourceHandler resourceHandler = dependencies.get(ResourceHandler.class);
         resourceHandler.populateIndividualStackAttributes();
-        for (final String blackListedResource : Config.resourceBlackList) {
-            resourceMap.remove(blackListedResource);
-            apiResourceMap.remove(blackListedResource);
-        }
         createAdditionalFiles();
         createDumps();
     }

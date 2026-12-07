@@ -28,22 +28,30 @@ public final class Util
 {
     private Util() {}
 
+    /**
+     * Сортировка по приоритету мода из {@code S:ownerOfEveryThing}.
+     *
+     * <p>Компаратор обязан соблюдать контракт: раньше он возвращал только -1 или 0, из-за чего
+     * для «перевёрнутой» пары получалось 0 вместо 1 (TimSort на больших списках OreDict мог
+     * бросить {@code IllegalArgumentException: Comparison method violates its general contract!}),
+     * а равные приоритеты не имели детерминированного порядка.</p>
+     */
     public static final Comparator<ItemStack> itemStackComparatorByModName = (!enableSpecificKindSort) ? new Comparator<ItemStack>()
     {
         @Override
         public int compare(ItemStack itemStack1, ItemStack itemStack2) {
-            String stack1ModName = getModName(itemStack1);
-            if (Config.keepOneEntry && Config.keepOneEntryModBlackSet.contains(stack1ModName))
+            final String modName1 = getModName(itemStack1), modName2 = getModName(itemStack2);
+            if (Config.keepOneEntry && Config.keepOneEntryModBlackSet.contains(modName1))
                 ResourceHandler.addToKeepOneEntryModBlackSet(itemStack1);
-            return getIndex(stack1ModName) < getIndex(itemStack2) ? -1 : 0;
-        }
-
-        private long getIndex(ItemStack itemStack) {
-            return ownerOfEveryThing.get(getModName(itemStack));
-        }
-
-        private long getIndex(String modName) {
-            return ownerOfEveryThing.get(modName);
+            final int index1 = ownerOfEveryThing.get(modName1), index2 = ownerOfEveryThing.get(modName2);
+            if (index1 != index2)
+                return index1 < index2 ? -1 : 1;
+            final int modNameComparison = modName1.compareTo(modName2);
+            if (modNameComparison != 0)
+                return modNameComparison;
+            if (itemStack1.getItem() != itemStack2.getItem())
+                return Integer.compare(Item.getIdFromItem(itemStack1.getItem()), Item.getIdFromItem(itemStack2.getItem()));
+            return Integer.compare(itemStack1.getItemDamage(), itemStack2.getItemDamage());
         }
     } : null;
 
@@ -111,8 +119,14 @@ public final class Util
         return itemStackList;
     }
 
+    @Nonnull
     public static String getModName(final ItemStack itemStack) {
-        String name = GameData.getItemRegistry().getNameForObject(itemStack.getItem());
-        return name.substring(0, name.indexOf(58));
+        if (itemStack == null || itemStack.getItem() == null)
+            return "unknown";
+        final String name = GameData.getItemRegistry().getNameForObject(itemStack.getItem());
+        if (name == null)
+            return "unknown";
+        final int colon = name.indexOf(58);
+        return colon == -1 ? name : name.substring(0, colon);
     }
 }

@@ -74,8 +74,10 @@ public final class VillagerTradeHandler
                 final Object value = readField(recipe, MerchantRecipe.class, fieldName);
                 if (!(value instanceof ItemStack))
                     continue;
-                final ItemStack unified = resourceHandler.getMainItemStack((ItemStack) value);
-                if (unified != null && unified != value)
+                final ItemStack current = (ItemStack) value;
+                final ItemStack unified = resourceHandler.getMainItemStack(current);
+                // сравнение по содержимому: иначе одинаковый стек перезаписывался каждые 100 тиков
+                if (unified != null && unified != current && !ItemStack.areItemStacksEqual(current, unified))
                     writeField(recipe, MerchantRecipe.class, fieldName, unified);
             }
         }

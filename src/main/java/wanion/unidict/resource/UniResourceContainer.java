@@ -76,8 +76,8 @@ public final class UniResourceContainer
             sort();
         final ItemStack mainEntry = entries.get(0);
         mainEntryMeta = (mainEntryItem = mainEntry.getItem()).getDamage(mainEntry);
+        hashes = MetaItem.getArray(entries);
         if (sort) {
-            hashes = MetaItem.getArray(entries);
             if (autoHideInNEI)
                 removeBadEntriesFromNEI();
             if (keepOneEntry && isKeepOneEntryAllowed())
@@ -88,7 +88,7 @@ public final class UniResourceContainer
 
     int[] getHashes()
     {
-        return hashes;
+        return hashes != null ? hashes : new int[0];
     }
 
     private boolean isKeepOneEntryAllowed()

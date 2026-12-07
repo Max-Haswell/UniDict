@@ -58,6 +58,7 @@ public class FixedSizeList<E> extends AbstractList<E>
     {
         if (size == capacity)
             return false;
+        modCount++;
         allTheData[size++] = e;
         return true;
     }
@@ -65,14 +66,22 @@ public class FixedSizeList<E> extends AbstractList<E>
     @Override
     public void add(final int index, E e)
     {
+        if (index < 0 || index > size)
+            throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + size);
+        if (size == capacity)
+            throw new IllegalStateException("FixedSizeList is full (capacity " + capacity + ")");
+        // раньше элемент просто перезаписывался, а size не менялся — List-контракт нарушался
+        System.arraycopy(allTheData, index, allTheData, index + 1, size - index);
         allTheData[index] = e;
+        size++;
+        modCount++;
     }
 
     @Override
     public E get(final int index)
     {
-        if (index > size)
-            return null;
+        if (index < 0 || index >= size)
+            throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + size);
         return allTheData[index];
     }
 

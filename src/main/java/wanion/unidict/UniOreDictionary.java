@@ -78,14 +78,19 @@ public final class UniOreDictionary implements IDependence
 
     public static ItemStack getFirstEntry(final String oreDictName)
     {
+        if (oreDictName == null || oreDictName.isEmpty())
+            return null;
         final List<ItemStack> oreList = get(oreDictName);
-        return (oreList != null && !oreDictName.isEmpty()) ? oreList.get(0).copy() : null;
+        // список может быть и пустым (entry существует, но все записи убраны) — раньше это был IOOBE
+        return (oreList != null && !oreList.isEmpty()) ? oreList.get(0).copy() : null;
     }
 
     public static ItemStack getLastEntry(final String oreDictName)
     {
+        if (oreDictName == null || oreDictName.isEmpty())
+            return null;
         final List<ItemStack> oreList = get(oreDictName);
-        return (oreList != null && !oreDictName.isEmpty()) ? oreList.get(oreList.size() - 1).copy() : null;
+        return (oreList != null && !oreList.isEmpty()) ? oreList.get(oreList.size() - 1).copy() : null;
     }
 
     public static Set<ItemStack> get(final Collection<String> oreDictNames)

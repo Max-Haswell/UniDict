@@ -136,7 +136,7 @@ public final class UniDict
         modules.forEach(asmData -> {
             try {
                 final Class<?> mayBeAModule = Class.forName(asmData.getClassName());
-                if (mayBeAModule.getSuperclass().isAssignableFrom(AbstractModule.class))
+                if (mayBeAModule != AbstractModule.class && AbstractModule.class.isAssignableFrom(mayBeAModule))
                     moduleHandler.addModule((AbstractModule) mayBeAModule.newInstance());
             } catch (ClassNotFoundException | IllegalAccessException | InstantiationException e) {
                 logger.error("Cannot load ", asmData.getClassName(), e);
@@ -160,7 +160,10 @@ public final class UniDict
     {
         // Клиент обязан иметь UniDict; сервер может работать и без него
         // (мод полностью серверный по эффекту), но если он есть — версии должны совпадать.
-        return side == Side.CLIENT ? remoteVersions.containsKey(MOD_ID) : !remoteVersions.containsKey(MOD_ID) || remoteVersions.get(MOD_ID).equals(MOD_VERSION);
+        // remoteVersions — моды «той стороны». На сервере проверяем клиента (он обязан иметь
+        // UniDict той же версии), на клиенте сервер может обойтись без мода.
+        final String remoteVersion = remoteVersions.get(MOD_ID);
+        return remoteVersion != null ? remoteVersion.equals(MOD_VERSION) : side == Side.CLIENT;
     }
 
     public interface IDependence {}
