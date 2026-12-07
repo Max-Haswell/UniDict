@@ -38,7 +38,7 @@ public abstract class AbstractModule
         final List<AbstractModuleThread> threadList = manager.getInstances(loadStage);
         if (threadList.isEmpty())
             return;
-        final ExecutorService moduleThreadExecutor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
+        final ExecutorService moduleThreadExecutor = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()));
         final Logger logger = UniDict.getLogger();
         try {
             final long initialTime = System.nanoTime();
@@ -50,6 +50,10 @@ public abstract class AbstractModule
         } catch (InterruptedException | ExecutionException e) {
             logger.error("Something really bad happened on " + moduleName + " at load stage "+ loadStage.name());
             e.printStackTrace();
+        } finally {
+            // Раньше пул не закрывался: на каждый stage создавался новый набор потоков,
+            // и они висели до выхода из игры (по 2 модуля × 4 стадии загрузки).
+            moduleThreadExecutor.shutdown();
         }
     }
 

@@ -22,6 +22,15 @@
 | 12 | `recipe/IC2RecipeResearcher` | `((IRecipeInput) x).getInputs().get(0)` без проверки: у `RecipeInputOreDict` список входов может быть пустым → `IndexOutOfBoundsException` во время исследования рецептов | Хелперы `firstInput`/`oreNameOrFirstInput`; пустые входы пропускаются, `List` в shapeless-ветке проверяется на пустоту |
 | 13 | `handler/VillagerTradeHandler` | Каждые 100 тиков одинаковые стеки перезаписывались заново (лишние аллокации и обновление сделок) | Запись только если содержимое реально отличается (`ItemStack.areItemStacksEqual`) |
 
+## Второй проход (модули, API, CraftTweaker, интеграции)
+
+| № | Файл | Проблема | Как исправлено |
+|---:|---|---|---|
+| 14 | `module/AbstractModule` | `ExecutorService` не закрывался: на каждый stage загрузки создавался новый пул потоков, и все они висели до выхода из игры (2 модуля × 4 стадии) | `shutdown()` в `finally`, потоков минимум 1 (`max(1, availableProcessors)`) |
+| 15 | `plugin/crafttweaker/UniDictCraftTweakerPlugin` | `applyCrafting`/`applyFurnace` и шаблоны брали `UniDict.getResourceHandler()`/`getAPI()` заново, а после `loadComplete` зависимости обнуляются: скрипт, применённый позже (перезагрузка скриптов), молча ничего не делал | `ResourceHandler` и `UniDictAPI` кэшируются в `applyAll()`; при недоступности — `logError`, а шаблон не помечается применённым (можно повторить) |
+| 16 | `plugin/crafttweaker/...` | Неизвестный kind в whitelist `removeRecipesByKind(kind, [...])` тихо превращался в «ничего не подходит» | Явное предупреждение в лог, некорректный kind не попадает в whitelist |
+| 17 | `plugin/crafttweaker/...` | Дублирующийся импорт `TIntHashSet`, неиспользуемые `LinkedHashSet`/`Set` | Импорты почищены |
+
 ## Проверено, менять не стал
 
 | Место | Почему |
@@ -32,6 +41,9 @@
 | `ReflectionUnifier` — неизменяемые коллекции | `UnsupportedOperationException` ловится выше: интеграция логирует и продолжает работу, игра не падает |
 | `UniResourceHandler.createResources` — разбор OreDict по regex | Работает на именах OreDict, где спецсимволы регулярок практически не встречаются; менять формат — ломать совместимость конфигов |
 | `keepOneEntry`/`autoHideInNEI` — прямая правка списков OreDict | Так и задумано (совместимо с 3.0.10); после правки вызывается `OreDictionary.rebakeMap()` |
+| `new TIntHashSet(n, 1)` в интеграциях | Второй аргумент — load factor; trove допускает `1.0`, поведение корректное (просто не расширяется заранее) |
+| `common/Dependencies` — `IdentityHashMap` без синхронизации | Экземпляры создаются до запуска потоков интеграций (в `Manager.getInstances`), гонок в текущем порядке загрузки нет |
+| `AbstractIntegrationThread` — `resourceHandler` из конструктора | Интеграции штатно работают на `POST_INIT`; при `LOAD_COMPLETE` поле было бы `null`, но таких интеграций в моде нет |
 
 ## Что осталось непокрытым
 

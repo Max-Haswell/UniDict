@@ -10,7 +10,6 @@ package wanion.unidict.plugin.crafttweaker;
 
 import gnu.trove.set.TIntSet;
 import gnu.trove.set.hash.TIntHashSet;
-import gnu.trove.set.hash.TIntHashSet;
 import minetweaker.IUndoableAction;
 import minetweaker.MineTweakerAPI;
 import net.minecraft.item.ItemStack;
@@ -31,10 +30,8 @@ import javax.annotation.Nonnull;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * CraftTweaker (MineTweaker3) плагин: удаление рецептов по «kind» (ingot, ore, dust, ...)
@@ -62,6 +59,7 @@ public final class UniDictCraftTweakerPlugin
 {
     private static final Object MISSING = new Object();
     private static ResourceHandler cachedHandler;
+    private static UniDictAPI cachedAPI;
     private static final List<KindRemoval> CRAFTING_REMOVALS = new ArrayList<>();
     private static final List<KindRemoval> FURNACE_REMOVALS = new ArrayList<>();
     private static final List<ShapedTemplate> SHAPED_TEMPLATES = new ArrayList<>();
@@ -84,6 +82,12 @@ public final class UniDictCraftTweakerPlugin
      */
     public static void applyAll()
     {
+        // Кэшируем до того, как UniDict обнулит зависимости в loadComplete():
+        // скрипты, применённые позже (перезагрузка скриптов), должны работать.
+        if (cachedHandler == null)
+            cachedHandler = UniDict.getResourceHandler();
+        if (cachedAPI == null)
+            cachedAPI = UniDict.getAPI();
         canApply = true;
         CRAFTING_REMOVALS.forEach(UniDictCraftTweakerPlugin::applyCrafting);
         FURNACE_REMOVALS.forEach(UniDictCraftTweakerPlugin::applyFurnace);
@@ -144,6 +148,14 @@ public final class UniDictCraftTweakerPlugin
         return cachedHandler;
     }
 
+    /** API UniDict: кэшируется, пока зависимости ещё доступны. */
+    private static UniDictAPI getAPI()
+    {
+        if (cachedAPI == null)
+            cachedAPI = UniDict.getAPI();
+        return cachedAPI;
+    }
+
     /** {@code MCItemStack#getInternal()} — предмет внутри ZenScript-значения. */
     private static Object internalOf(@Nonnull final Object cell)
     {
@@ -200,15 +212,17 @@ public final class UniDictCraftTweakerPlugin
     {
         if (template.applied)
             return;
-        template.applied = true;
-        final UniDictAPI api = UniDict.getAPI();
-        if (api == null)
+        final UniDictAPI api = getAPI();
+        if (api == null) {
+            MineTweakerAPI.logError("[UniDict] Resources are not available yet, shaped template for kind \"" + template.outputKind + "\" skipped.");
             return;
+        }
         final int outputKindId = Resource.getKindFromName(template.outputKind);
         if (outputKindId == 0) {
             MineTweakerAPI.logError("[UniDict] Unknown output kind in recipe template: \"" + template.outputKind + "\"");
             return;
         }
+        template.applied = true;
         final ResourceHandler handler = getHandler();
         int created = 0;
         for (final Resource resource : api.resources) {
@@ -241,15 +255,17 @@ public final class UniDictCraftTweakerPlugin
     {
         if (template.applied)
             return;
-        template.applied = true;
-        final UniDictAPI api = UniDict.getAPI();
-        if (api == null)
+        final UniDictAPI api = getAPI();
+        if (api == null) {
+            MineTweakerAPI.logError("[UniDict] Resources are not available yet, shapeless template for kind \"" + template.outputKind + "\" skipped.");
             return;
+        }
         final int outputKindId = Resource.getKindFromName(template.outputKind);
         if (outputKindId == 0) {
             MineTweakerAPI.logError("[UniDict] Unknown output kind in recipe template: \"" + template.outputKind + "\"");
             return;
         }
+        template.applied = true;
         final ResourceHandler handler = getHandler();
         int created = 0;
         for (final Resource resource : api.resources) {
@@ -301,9 +317,11 @@ public final class UniDictCraftTweakerPlugin
         if (removal.applied)
             return;
         removal.applied = true;
-        final ResourceHandler resourceHandler = UniDict.getResourceHandler();
-        if (resourceHandler == null)
+        final ResourceHandler resourceHandler = getHandler();
+        if (resourceHandler == null) {
+            MineTweakerAPI.logError("[UniDict] Resources are not available, cannot remove crafting recipes for kind \"" + removal.kind + "\".");
             return;
+        }
         int removed = 0;
         for (final Iterator<IRecipe> iterator = RecipeHelper.recipes.iterator(); iterator.hasNext(); ) {
             final IRecipe recipe = iterator.next();
@@ -320,9 +338,11 @@ public final class UniDictCraftTweakerPlugin
         if (removal.applied)
             return;
         removal.applied = true;
-        final ResourceHandler resourceHandler = UniDict.getResourceHandler();
-        if (resourceHandler == null)
+        final ResourceHandler resourceHandler = getHandler();
+        if (resourceHandler == null) {
+            MineTweakerAPI.logError("[UniDict] Resources are not available, cannot remove furnace recipes for kind \"" + removal.kind + "\".");
             return;
+        }
         int removed = 0;
         final Map smeltingList = FurnaceRecipes.smelting().getSmeltingList();
         final Iterator iterator = smeltingList.entrySet().iterator();
@@ -452,9 +472,15 @@ public final class UniDictCraftTweakerPlugin
             this.target = target;
             this.where = where;
             if (resourceKindsWhiteList != null)
-                for (final String whiteListedKind : resourceKindsWhiteList)
-                    if (whiteListedKind != null && !whiteListedKind.isEmpty())
-                        whiteList.add(Resource.getKindFromName(whiteListedKind));
+                for (final String whiteListedKind : resourceKindsWhiteList) {
+                    if (whiteListedKind == null || whiteListedKind.isEmpty())
+                        continue;
+                    final int whiteListedKindId = Resource.getKindFromName(whiteListedKind);
+                    if (whiteListedKindId == 0)
+                        MineTweakerAPI.logWarning("[UniDict] Unknown kind in whitelist: \"" + whiteListedKind + "\" — такие ресурсы не будут считаться подходящими.");
+                    else
+                        whiteList.add(whiteListedKindId);
+                }
         }
 
         @Override
