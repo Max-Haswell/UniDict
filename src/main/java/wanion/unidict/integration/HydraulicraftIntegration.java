@@ -63,6 +63,10 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
                 continue;
             final ItemStack correctOutput = resourceHandler.getMainItemStack(fluidRecipe.getRecipeOutput());
             final Object[] inputArray = fluidRecipe.getInputItems();
+            // inputArray может быть пустым, а элемент — не ItemStack: раньше это давало
+            // ArrayIndexOutOfBounds / ClassCastException и роняло всю интеграцию.
+            if (inputArray == null || inputArray.length == 0)
+                continue;
             final Object input = inputArray[0];
             final long inputKind = resourceHelper.get(input);
             final long outputKind = resourceHelper.get(correctOutput);
@@ -70,12 +74,52 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
                 correctOutput.stackSize = 1;
             else if (inputKind == chunk && outputKind == dust)
                 correctOutput.stackSize = 2;
-            if (!onlyOutputItemStack)
-                newRecipes.add(new FluidShapelessOreRecipe(correctOutput, (input instanceof List) ? uniOreDictionary.getName(input) : (resourceHandler.exists((ItemStack) input) ? resourceHandler.getContainerName((ItemStack) input) : input)).setPressure(fluidRecipe.getPressure()).setCraftingTime(fluidRecipe.getCraftingTime()));
-            else
-                newRecipes.add(new FluidShapelessOreRecipe(correctOutput, (input instanceof List) ? resourceHandler.getMainItemStack((ItemStack) ((List) input).get(0)) : resourceHandler.getMainItemStack((ItemStack) input)).setPressure(fluidRecipe.getPressure()).setCraftingTime(fluidRecipe.getCraftingTime()));
+            final Object newInput = onlyOutputItemStack ? mainStackOfInput(input) : oreNameOrDefaultInput(input);
+            if (newInput == null)
+                continue;
+            newRecipes.add(new FluidShapelessOreRecipe(correctOutput, newInput).setPressure(fluidRecipe.getPressure()).setCraftingTime(fluidRecipe.getCraftingTime()));
             fluidRecipeIterator.remove();
         }
         hydrauliCraftRecipeList.addAll(newRecipes);
+    }
+
+    /**
+     * «Главный» предмет входа: список -> первый ItemStack, предмет -> его главный вариант,
+     * прочее возвращается как есть.
+     */
+    private Object mainStackOfInput(final Object input)
+    {
+        if (input instanceof List) {
+            final List<?> list = (List<?>) input;
+            if (list.isEmpty())
+                return null;
+            final Object first = list.get(0);
+            return first instanceof ItemStack ? resourceHandler.getMainItemStack((ItemStack) first) : first;
+        }
+        return input instanceof ItemStack ? resourceHandler.getMainItemStack((ItemStack) input) : input;
+    }
+
+    /**
+     * Вход для обычных рецептов: OreDict-имя списка, имя записи для предмета ресурса,
+     * иначе главный предмет/исходное значение.
+     */
+    private Object oreNameOrDefaultInput(final Object input)
+    {
+        if (input instanceof List && !((List<?>) input).isEmpty()) {
+            final String oreName = uniOreDictionary.getName(input);
+            if (oreName != null)
+                return oreName;
+            return mainStackOfInput(input);
+        }
+        if (input instanceof ItemStack) {
+            final ItemStack itemStack = (ItemStack) input;
+            if (resourceHandler.exists(itemStack)) {
+                final String containerName = resourceHandler.getContainerName(itemStack);
+                if (containerName != null)
+                    return containerName;
+            }
+            return resourceHandler.getMainItemStack(itemStack);
+        }
+        return input;
     }
 }
