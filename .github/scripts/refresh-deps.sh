@@ -32,7 +32,6 @@ ForestryMC:forestry_*
 Railcraft:Railcraft_*
 TinkersConstruct:TConstruct-*
 Mantle:Mantle-*
-Applied-Energistics-2-Unofficial:appliedenergistics2-*
 "
 
 # --- релизы форков: "репозиторий:маска ассета:маска старых jar (пусто = не удалять)"
@@ -40,6 +39,7 @@ RELEASE_SETS="
 Max-Haswell/Industrial-Craft-2:Industrial.Craft.2-*-api.jar:industrialcraft-2-*
 Max-Haswell/Immersive-Engineering:Immersive.Engineering-*-client.jar:ImmersiveEngineering-*
 Max-Haswell/Nuclear-Craft:NuclearCraft-*-client.jar:NuclearCraft-*
+GTNewHorizons/Applied-Energistics-2-Unofficial:appliedenergistics2-*-GTNH-dev.jar:appliedenergistics2-*
 "
 
 # --- моды без источника автообновления (только для отчёта) ----------------------
@@ -87,7 +87,12 @@ for pair in $GTNH_SETS; do
     add_row "$art" "$oldname" "$oldname" "libs/ (maven GTNH недоступен)"
     pinned=$((pinned+1)); continue
   fi
-  ver="$(printf '%s' "$meta" | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' | head -1)"
+  # <latest> в maven GTNH бывает устаревшим (например, у AE2 он отставал на сотни сборок),
+  # поэтому версию выбираем как максимум по списку <versions>.
+  ver="$(printf '%s' "$meta" | grep -o '<version>[^<]*</version>' | sed -E 's:</*version>::g' | sort -V | tail -1)"
+  if [ -z "$ver" ]; then
+    ver="$(printf '%s' "$meta" | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' | head -1)"
+  fi
   if [ -z "$ver" ]; then
     ver="$(printf '%s' "$meta" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p' | head -1)"
   fi

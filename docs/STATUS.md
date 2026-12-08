@@ -101,7 +101,11 @@ mods.unidict.newShapelessRecipeTemplate("nugget", 9, ["ingot"]);
 
 Артефактов CoFH/Thermal Expansion, Mekanism, Foundry, Flaxbeard's, Magneticraft,
 Hydraulicraft, AbyssalCraft, Electrical Age в maven GTNH нет — для них остаются версии
-из `libs/`. IC2, IE и NuclearCraft подтягиваются из релизов наших форков (см. выше).
+из `libs/`. IC2, IE, NuclearCraft и AE2 подтягиваются из релизов GitHub (AE2 — напрямую
+из GTNH, потому что `<latest>` в их maven отстаёт: metadata отдавала `rv3-beta-999-GTNH`,
+а актуальный релиз — `rv3-beta-1107-GTNH`). Для CoFH/Thermal с 1.7.10 артефактов нет
+ни в maven GTNH, ни в maven CoFH (covers1624), а CurseForge закрыт от автоматических
+загрузок — поэтому их jar'ы обновляются только вручную в `libs/`.
 
 CodeChickenLib в maven GTNH не публикуется — с CodeChickenCore 1.5.x он **вшит** в CodeChickenCore
 (`codechicken/lib` внутри jar), поэтому отдельный `CodeChickenLib` из `libs/` в CI удаляется,
