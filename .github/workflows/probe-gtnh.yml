@@ -25,25 +25,22 @@ jobs:
     name: Диагностика CoFH / AE2
     runs-on: ubuntu-latest
     steps:
-      - name: Проверить CDN CurseForge
+      - name: Проверить страницу файла CurseForge
         shell: bash
         run: |
           set +e
-          try() { # $1 = метка, $2 = url
-            code=$(curl -sL -o /tmp/cf.bin -m 300 -w '%{http_code}' "$2")
-            size=$(stat -c%s /tmp/cf.bin 2>/dev/null || echo 0)
-            if [ "$code" = "200" ] && [ "$size" -gt 20000 ]; then
-              echo "::notice title=OK $1::HTTP $code, $size байт"
-            else
-              echo "  $1: HTTP $code, $size байт ($2)"
-            fi
-          }
-          try core-cdn   "https://mediafilez.forgecdn.net/files/2388/750/CoFHCore-[1.7.10]3.1.4-329.jar"
-          try core-edge  "https://edge.forgecdn.net/files/2388/750/CoFHCore-[1.7.10]3.1.4-329.jar"
-          try core-api   "https://www.curseforge.com/api/v1/mods/cofh-core/files/2388750/download"
-          try te-api     "https://www.curseforge.com/api/v1/mods/thermal-expansion/files/2388758/download"
-          try tf-api     "https://www.curseforge.com/api/v1/mods/thermal-foundation/files/2388752/download"
-          echo "::warning title=итог::смотри строки «HTTP …» в логе шага"
+          page=$(curl -sL -m 60 -A 'Mozilla/5.0 (X11; Linux x86_64)' \
+            "https://www.curseforge.com/minecraft/mc-mods/cofh-core/files/2388750")
+          echo "::notice title=page cofh-core::$(printf '%s' "$page" | wc -c) байт"
+          link=$(printf '%s' "$page" | grep -oE 'https://[a-z.]*forgecdn[^"'"'"'\\ ]+' | head -1)
+          echo "::notice title=link core::${link:-нет}"
+          if [ -n "$link" ]; then
+            code=$(curl -sL -o /tmp/c.jar -m 300 -w '%{http_code}' "$link")
+            echo "::notice title=download core::HTTP $code, $(stat -c%s /tmp/c.jar 2>/dev/null || echo 0) байт"
+          fi
+          api=$(curl -sL -o /tmp/a.bin -m 60 -w '%{http_code}' \
+            "https://www.curseforge.com/api/v1/mods/cofh-core/files/2388750/download")
+          echo "::notice title=api download::HTTP $api, $(stat -c%s /tmp/a.bin 2>/dev/null || echo 0) байт"
 
   discover:
     name: Наличие артефактов
