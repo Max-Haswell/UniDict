@@ -88,7 +88,8 @@ mods.unidict.newShapelessRecipeTemplate("nugget", 9, ["ingot"]);
   ```
 
 * **CI:** каждый push собирается GitHub Actions, и по нему публикуется GitHub Release
-  с описанием «Внесённые изменения» — таблица `# | Коммит | Описание изменения`.
+  с описанием в общем стиле: раздел «Внесённые изменения» (таблица
+  `# | Описание изменения | Коммит`) и раздел «Установка».
   В релизе ровно один файл `UniDict-v<версия>.jar`. Подробности — [docs/RELEASES.md](docs/RELEASES.md).
 * Полный статус возможностей, API и конфигурации — [docs/STATUS.md](docs/STATUS.md).
 * Совместимость с серверными проектами (HaswellCore, EventHelper) и форками IC2/IE/NuclearCraft —

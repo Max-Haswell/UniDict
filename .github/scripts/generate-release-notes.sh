@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 #
-# Генерирует Markdown-описание релиза для GitHub Release:
-#   * шапка со ссылками на ветку/коммит/предыдущую сборку;
-#   * таблица всех коммитов с кликабельными ссылками на страницы коммитов;
-#   * статистика по каждому коммиту (сколько файлов затронуто, +/-, -);
-#   * список самых «тяжёлых» изменённых файлов со ссылками на blob конкретного коммита;
-#   * ссылка на полный diff между предыдущей и текущей сборкой.
+# Генерирует Markdown-описание релиза для GitHub Release в общем стиле
+# релизов Max-Haswell (NuclearCraft, IC2, IE):
+#   ### Внесённые изменения
+#   | # | Описание изменения | Коммит |
+#   ---
+#   ### Установка
+#   1. ... (шаги под конкретный файл UniDict-v<версия>.jar)
 #
 # Использование:
 #   generate-release-notes.sh <output.md> [tag]
@@ -100,8 +101,9 @@ $(git show --numstat --format='' "$csha" \
     | awk -F'\t' '$1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ {f++; a+=$1; d+=$2} END {printf "%d %d %d", f, a, d}')
 EOF
 
-    printf '| %d | [%s](%s/commit/%s) | %s |\n' \
-        "$n" "$cshort" "$repo_url" "$csha" "$subject" >>"$ROWS"
+    # Колонки как в релизах остальных модов Max-Haswell: описание, затем коммит.
+    printf '| %d | %s | [%s](%s/commit/%s) |\n' \
+        "$n" "$subject" "$cshort" "$repo_url" "$csha" >>"$ROWS"
 done < <(git log --reverse --no-merges --date=short \
     --pretty=tformat:'%H%x1f%h%x1f%s%x1f%an%x1f%ad' "$RANGE")
 
@@ -116,19 +118,34 @@ done < <(git diff --numstat "$DIFF_RANGE" -- . ':(exclude)libs/**' \
     | sort -rn | head -25 | cut -f2-)
 
 # ---------------------------------------------------------------- сам документ
-# Описание релиза намеренно короткое: только список коммитов.
-# Технические подробности (ветка, SHA, диффы, файлы) доступны на странице коммита
-# и в GitHub Actions, дублировать их в описании не нужно.
+# Формат как у релизов остальных модов (NuclearCraft, IC2, IE):
+#   ### Внесённые изменения  — таблица «# | Описание изменения | Коммит»
+#   ---
+#   ### Установка            — нумерованные шаги под конкретный файл релиза
+# Никаких SHA-шапок, статистики по файлам и списков изменённых файлов в описании нет:
+# всё это есть на странице коммита и в GitHub Actions.
+
+VERSION="${MOD_VERSION:-$(sed -n 's/^mod_version=//p' gradle.properties 2>/dev/null | head -1)}"
+VERSION="${VERSION:-$(printf '%s' "$TAG" | sed -E 's/^v//')}"
+
 {
-    printf '## Внесённые изменения\n\n'
+    printf '### Внесённые изменения\n\n'
     if [ "$COMMIT_COUNT" -gt 0 ]; then
-        printf '| # | Коммит | Описание изменения |\n'
-        printf '|---:|---|---|\n'
+        printf '| # | Описание изменения | Коммит |\n'
+        printf '| :- | :- | :- |\n'
         cat "$ROWS"
         printf '\n'
     else
-        printf '_Новых коммитов с прошлой сборки нет — пересборка того же кода._\n'
+        printf '_Новых коммитов с прошлой сборки нет — пересборка того же кода._\n\n'
     fi
+    printf -- '---\n\n'
+    printf '### Установка\n\n'
+    printf '1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует Forge 10.13.4.1614).\n'
+    printf '2. Поместите `UniDict-v%s.jar` в папку `mods` — файл один и тот же для клиента и сервера.\n' "$VERSION"
+    printf '3. Удалите предыдущие версии UniDict из папки `mods` и перезапустите клиент и сервер.\n'
+    printf '4. При первом запуске появится `config/UniDict/UniDict.cfg`: задайте приоритет модов (`S:ownerOfEveryThing`) и, при необходимости, включите `B:keepOneEntry=true`.\n'
+    printf '5. Необязательно: интеграции отключаются в `config/UniDict/IntegrationModule.cfg`, примеры скриптов CraftTweaker — в [examples](%s/blob/%s/examples/README.md).\n' "$repo_url" "$SHA"
+    printf '\n'
 } >"$OUT"
 
 printf 'Release notes: %s (%s коммитов, %s файлов)\n' "$OUT" "$COMMIT_COUNT" "${TOTAL_FILES:-0}"
