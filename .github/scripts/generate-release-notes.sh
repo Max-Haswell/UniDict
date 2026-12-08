@@ -48,18 +48,24 @@ fi
 repo_url="$SERVER/$REPO"
 
 # ------------------------------------------------------------- предыдущая сборка
-# Ищем последний тег сборки этой же ветки. Если он указывает ровно на текущий
-# коммит (перезапуск workflow), берём тег перед ним.
+# Ищем последний тег релиза (v<версия>, затем старый build-<ветка>-*).
+# Если тег указывает ровно на текущий коммит (перезапуск workflow), берём тег перед ним.
 previous_tag() {
-    local pattern="build-${SLUG}-*" t
-    if t="$(git describe --tags --abbrev=0 --match "$pattern" HEAD 2>/dev/null)"; then
-        if [ "$(git rev-parse "$t^{commit}")" = "$(git rev-parse HEAD)" ]; then
-            t="$(git describe --tags --abbrev=0 --match "$pattern" "${t}^" 2>/dev/null || true)"
+    # Тег релиза теперь v<версия>; для релизов, выпущенных до перехода,
+    # остаются теги build-<ветка>-<дата>-<номер> — их используем как запасной вариант.
+    local pattern t
+    for pattern in "v[0-9]*" "build-${SLUG}-*"; do
+        if t="$(git describe --tags --abbrev=0 --match "$pattern" HEAD 2>/dev/null)"; then
+            if [ "$(git rev-parse "$t^{commit}")" = "$(git rev-parse HEAD)" ]; then
+                t="$(git describe --tags --abbrev=0 --match "$pattern" "${t}^" 2>/dev/null || true)"
+            fi
+            if [ -n "$t" ]; then
+                printf '%s' "$t"
+                return
+            fi
         fi
-    else
-        t=""
-    fi
-    printf '%s' "$t"
+    done
+    printf ''
 }
 
 PREV="$(previous_tag)"

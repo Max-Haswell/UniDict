@@ -143,9 +143,9 @@ jobs:
       - name: Метаданные сборки
         id: meta
         run: |
-          SLUG=$(printf '%s' "$GITHUB_REF_NAME" | tr '/ _' '---' | tr -cd '[:alnum:].-')
-          TAG="build-${SLUG}-$(date -u +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"
-          echo "slug=$SLUG" >> "$GITHUB_OUTPUT"
+          # Тег релиза = версия мода: v<версия> (например, v2.9.82).
+          VER=$(sed -n 's/^mod_version=//p' gradle.properties | head -1)
+          TAG="v${VER}"
           echo "tag=$TAG"  >> "$GITHUB_OUTPUT"
           echo "Сборка: \`$TAG\` (ветка \`$GITHUB_REF_NAME\`, коммит \`${GITHUB_SHA:0:7}\`)" >> "$GITHUB_STEP_SUMMARY"
 
