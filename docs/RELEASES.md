@@ -61,11 +61,14 @@ push в любую ветку
 
 1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует Forge 10.13.4.1614).
 2. Поместите `UniDict-v<версия>.jar` в папку `mods` — файл один и тот же для клиента и сервера.
-3. Удалите предыдущие версии UniDict из папки `mods` и перезапустите клиент и сервер.
+   [<ins>WanionLib</ins>](https://github.com/GTNewHorizons/WanionLib/releases) этой сборке
+   **не нужен**: он требуется только версиям UniDict для 1.12.2+.
+3. Удалите предыдущие версии UniDict из папки `mods`, если таковые имеются.
 4. При первом запуске появится `config/UniDict/UniDict.cfg`: задайте приоритет модов
    (`S:ownerOfEveryThing`) и, при необходимости, включите `B:keepOneEntry=true`.
 5. Необязательно: интеграции отключаются в `config/UniDict/IntegrationModule.cfg`,
-   примеры скриптов CraftTweaker — в `examples/`.
+   примеры скриптов [<ins>CraftTweaker</ins>](https://github.com/GTNewHorizons/CraftTweaker/releases)
+   — в `examples/`.
 ```
 
 Чего в описании **нет** намеренно: шапки с параметрами сборки, статистики по файлам,

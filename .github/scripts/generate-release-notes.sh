@@ -6,7 +6,7 @@
 #   | # | Описание изменения | Коммит |
 #   ---
 #   ### Установка
-#   1. ... (шаги под конкретный файл UniDict-v<версия>.jar)
+#   1. ... (5 шагов под конкретный файл UniDict-v<версия>.jar)
 #
 # Использование:
 #   generate-release-notes.sh <output.md> [tag]
@@ -144,9 +144,11 @@ VERSION="${VERSION:-$(printf '%s' "$TAG" | sed -E 's/^v//')}"
     printf '### Установка\n\n'
     printf '1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует Forge 10.13.4.1614).\n'
     printf '2. Поместите `UniDict-v%s.jar` в папку `mods` — файл один и тот же для клиента и сервера.\n' "$VERSION"
-    printf '3. Удалите предыдущие версии UniDict из папки `mods` и перезапустите клиент и сервер.\n'
+    printf '   [<ins>WanionLib</ins>](https://github.com/GTNewHorizons/WanionLib/releases) этой сборке **не нужен**:\n'
+    printf '   он требуется только версиям UniDict для 1.12.2+.\n'
+    printf '3. Удалите предыдущие версии UniDict из папки `mods`, если таковые имеются.\n'
     printf '4. При первом запуске появится `config/UniDict/UniDict.cfg`: задайте приоритет модов (`S:ownerOfEveryThing`) и, при необходимости, включите `B:keepOneEntry=true`.\n'
-    printf '5. Необязательно: интеграции отключаются в `config/UniDict/IntegrationModule.cfg`, примеры скриптов CraftTweaker — в [examples](%s/blob/%s/examples/README.md).\n' "$repo_url" "$SHA"
+    printf '5. Необязательно: интеграции отключаются в `config/UniDict/IntegrationModule.cfg`, примеры скриптов [<ins>CraftTweaker</ins>](https://github.com/GTNewHorizons/CraftTweaker/releases) — в [examples](%s/blob/%s/examples/README.md).\n' "$repo_url" "$SHA"
     printf '\n'
 } >"$OUT"
 
