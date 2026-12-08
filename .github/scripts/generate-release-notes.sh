@@ -93,6 +93,8 @@ n=0
 while IFS=$'\x1f' read -r csha cshort subject author date; do
     [ -n "${csha:-}" ] || continue
     n=$((n + 1))
+    # Хвост «(+1 изменение: 2.9.70 → 2.9.71)» — служебный, в таблице релиза он не нужен.
+    subject="$(printf '%s' "$subject" | sed -E 's/[[:space:]]*\(\+[0-9]+ изменение:[^)]*\)$//')"
     subject="${subject//|/\\|}"
     subject="${subject:-_(без описания)_}"
 
