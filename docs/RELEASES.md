@@ -60,9 +60,7 @@ push в любую ветку
 ### Установка
 
 1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует Forge 10.13.4.1614).
-2. Поместите `UniDict-v<версия>.jar` в папку `mods` — файл один и тот же для клиента и сервера.
-   [<ins>WanionLib</ins>](https://github.com/GTNewHorizons/WanionLib/releases) этой сборке
-   **не нужен**: он требуется только версиям UniDict для 1.12.2+.
+2. Поместите `UniDict-v<версия>.jar` в папку `mods`.
 3. Удалите предыдущие версии UniDict из папки `mods`, если таковые имеются.
 4. При первом запуске появится `config/UniDict/UniDict.cfg`: задайте приоритет модов
    (`S:ownerOfEveryThing`) и, при необходимости, включите `B:keepOneEntry=true`.
