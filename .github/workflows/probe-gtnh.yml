@@ -25,30 +25,27 @@ jobs:
     name: Диагностика CoFH / AE2
     runs-on: ubuntu-latest
     steps:
-      - name: Проверить источники
+      - name: Проверить CurseForge (cfwidget) для CoFH 1.7.10
         shell: bash
         run: |
           set +e
-          CF=https://maven.covers1624.net
-          probe() { # $1 = url, $2 = показывать версии 1.7.10 (1/0)
-            code=$(curl -sL -o /tmp/m.bin -m 60 -w '%{http_code}' "$1")
-            size=$(stat -c%s /tmp/m.bin 2>/dev/null || echo 0)
-            if [ "$code" = "200" ] && [ "${2:-0}" = "1" ]; then
-              v1710=$(grep -o '<version>[^<]*</version>' /tmp/m.bin | sed -E 's:</*version>::g' | grep -E '^1\.7\.10' | tail -6 | tr '\n' ' ')
-              echo "::notice title=200 ($size b)::$1 | 1.7.10: $v1710"
-            else
-              echo "::notice title=HTTP $code ($size b)::$1"
+          try_slug() { # $1 = slug мода на CurseForge
+            json=$(curl -fsSL -m 60 "https://api.cfwidget.com/minecraft/mc-mods/$1" 2>/dev/null)
+            if [ -z "$json" ]; then
+              echo "::warning title=$1::cfwidget не ответил"
+              return
+            fi
+            line=$(printf '%s' "$json" | jq -r '[.files[]? | select(.version|test("^1\\.7\\.10"))] | sort_by(.id) | last | "\(.version) | id=\(.id) | \(.url)"' 2>/dev/null)
+            echo "::notice title=$1::1.7.10 latest: $line"
+            url=$(printf '%s' "$line" | sed -E 's/.*\| (https?:.*)$/\1/')
+            if [ -n "$url" ] && [ "$url" != "$line" ]; then
+              code=$(curl -sL -o /tmp/cf.jar -m 180 -w '%{http_code}' "$url")
+              echo "::notice title=$1 download::HTTP $code, $(stat -c%s /tmp/cf.jar 2>/dev/null || echo 0) байт"
             fi
           }
-          probe "$CF/cofh/CoFHCore/maven-metadata.xml" 1
-          probe "$CF/cofh/ThermalExpansion/maven-metadata.xml" 1
-          probe "$CF/cofh/ThermalFoundation/maven-metadata.xml" 1
-          for spec in "CoFHCore:1.7.10R3.1.4" "ThermalExpansion:1.7.10R4.1.5" "ThermalFoundation:1.7.10R1.2.6"; do
-            art="${spec%%:*}"; ver="${spec#*:}"
-            for suf in ".jar" "-dev.jar" "-deobf.jar" "-api.jar"; do
-              probe "$CF/cofh/$art/$ver/$art-$ver$suf" 0
-            done
-          done
+          try_slug cofh-core
+          try_slug thermal-expansion
+          try_slug thermal-foundation
 
   discover:
     name: Наличие артефактов
