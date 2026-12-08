@@ -25,24 +25,25 @@ jobs:
     name: Диагностика CoFH / AE2
     runs-on: ubuntu-latest
     steps:
-      - name: Проверить файлы CoFH через cfwidget/file
+      - name: Проверить CDN CurseForge
         shell: bash
         run: |
           set +e
-          for id in 2388750 2388758 2388752; do
-            json=$(curl -fsSL -m 60 "https://api.cfwidget.com/file/$id" 2>/dev/null)
-            if [ -z "$json" ]; then
-              echo "::warning title=file $id::cfwidget не ответил"
-              continue
+          try() { # $1 = метка, $2 = url
+            code=$(curl -sL -o /tmp/cf.bin -m 300 -w '%{http_code}' "$2")
+            size=$(stat -c%s /tmp/cf.bin 2>/dev/null || echo 0)
+            if [ "$code" = "200" ] && [ "$size" -gt 20000 ]; then
+              echo "::notice title=OK $1::HTTP $code, $size байт"
+            else
+              echo "  $1: HTTP $code, $size байт ($2)"
             fi
-            name=$(printf '%s' "$json" | jq -r '.name // "?"')
-            url=$(printf '%s' "$json" | jq -r '.url // "?"')
-            echo "::notice title=file $id::$name | $url"
-            if [ "${url#http}" != "$url" ]; then
-              code=$(curl -sL -o /tmp/cf.jar -m 300 -w '%{http_code}' "$url")
-              echo "::notice title=file $id download::HTTP $code, $(stat -c%s /tmp/cf.jar 2>/dev/null || echo 0) байт"
-            fi
-          done
+          }
+          try core-cdn   "https://mediafilez.forgecdn.net/files/2388/750/CoFHCore-[1.7.10]3.1.4-329.jar"
+          try core-edge  "https://edge.forgecdn.net/files/2388/750/CoFHCore-[1.7.10]3.1.4-329.jar"
+          try core-api   "https://www.curseforge.com/api/v1/mods/cofh-core/files/2388750/download"
+          try te-api     "https://www.curseforge.com/api/v1/mods/thermal-expansion/files/2388758/download"
+          try tf-api     "https://www.curseforge.com/api/v1/mods/thermal-foundation/files/2388752/download"
+          echo "::warning title=итог::смотри строки «HTTP …» в логе шага"
 
   discover:
     name: Наличие артефактов
