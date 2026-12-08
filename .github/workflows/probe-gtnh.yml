@@ -21,6 +21,40 @@ env:
   MAVEN: https://nexus.gtnewhorizons.com/repository/public
 
 jobs:
+  cofh-ae2:
+    name: Диагностика CoFH / AE2
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить источники
+        shell: bash
+        run: |
+          set +e
+          GT=https://nexus.gtnewhorizons.com/repository/public
+          CF=https://maven.covers1624.net
+          probe() {
+            code=$(curl -sL -o /tmp/m.xml -m 60 -w '%{http_code}' "$1")
+            size=$(stat -c%s /tmp/m.xml 2>/dev/null || echo 0)
+            if [ "$code" = "200" ] && [ "$size" -gt 100 ]; then
+              latest=$(grep -o '<latest>[^<]*</latest>' /tmp/m.xml | head -1 | sed -E 's/.*<latest>([^<]*)<.*/\1/')
+              release=$(grep -o '<release>[^<]*</release>' /tmp/m.xml | head -1 | sed -E 's/.*<release>([^<]*)<.*/\1/')
+              tailv=$(grep -o '<version>[^<]*</version>' /tmp/m.xml | sed -E 's:</*version>::g' | tail -5 | tr '\n' ' ')
+              echo "::notice title=200 $latest / $release::$1 | versions: $tailv"
+            else
+              echo "::notice title=HTTP $code::$1"
+            fi
+          }
+          probe "$GT/cofh/CoFHCore/maven-metadata.xml"
+          probe "$GT/cofh/ThermalExpansion/maven-metadata.xml"
+          probe "$GT/cofh/ThermalFoundation/maven-metadata.xml"
+          probe "$GT/com/github/GTNewHorizons/CoFHCore/maven-metadata.xml"
+          probe "$GT/com/github/GTNewHorizons/ThermalExpansion/maven-metadata.xml"
+          probe "$GT/com/github/GTNewHorizons/ThermalFoundation/maven-metadata.xml"
+          probe "$CF/cofh/CoFHCore/maven-metadata.xml"
+          probe "$CF/cofh/ThermalExpansion/maven-metadata.xml"
+          probe "$CF/cofh/ThermalFoundation/maven-metadata.xml"
+          probe "$GT/com/github/GTNewHorizons/Applied-Energistics-2-Unofficial/maven-metadata.xml"
+          probe "$GT/com/github/GTNewHorizons/Applied-Energistics-2-NH/maven-metadata.xml"
+
   discover:
     name: Наличие артефактов
     runs-on: ubuntu-latest
