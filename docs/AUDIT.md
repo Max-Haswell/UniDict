@@ -32,6 +32,12 @@
 | 17 | `plugin/crafttweaker/...` | Дублирующийся импорт `TIntHashSet`, неиспользуемые `LinkedHashSet`/`Set` | Импорты почищены |
 | 18 | `integration/HydraulicraftIntegration` | `inputArray[0]` без проверки длины, `(ItemStack) ((List) input).get(0)` и `(ItemStack) input` без `instanceof`, `uniOreDictionary.getName(input)` мог вернуть `null` и стать входом рецепта | Хелперы `mainStackOfInput`/`oreNameOrDefaultInput`, пустой вход пропускается, не-`ItemStack` значения передаются как есть |
 
+## Регрессии, найденные уже в релизах
+
+| № | Версия | Проблема | Как исправлено |
+|---:|---|---|---|
+| 19 | 2.9.84 (краш клиента) | Слушатель `TickEvent.ClientTickEvent` для показа сообщения об обновлении был объявлен как `private static final class` внутри `UpdateChecker`. FML генерирует ASM-адаптер события в пакете `cpw.mods.fml.common.eventhandler`, и к приватному вложенному классу он обратиться не может: `java.lang.IllegalAccessError: tried to access class wanion.unidict.handler.UpdateChecker$ChatNotifier from class cpw.mods.fml.common.eventhandler.ASMEventHandler_…` в первом тике клиента | Слушатель вынесен в отдельный **публичный top-level** класс `UpdateNoticeHandler` (2.9.85) |
+
 ## Проверено, менять не стал
 
 | Место | Почему |

@@ -11,11 +11,8 @@ package wanion.unidict.handler;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import cpw.mods.fml.common.FMLCommonHandler;
-import cpw.mods.fml.common.eventhandler.SubscribeEvent;
-import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.client.Minecraft;
 import net.minecraft.event.ClickEvent;
 import net.minecraft.event.HoverEvent;
 import net.minecraft.util.ChatComponentText;
@@ -67,7 +64,7 @@ public final class UpdateChecker
         if (started)
             return;
         started = true;
-        FMLCommonHandler.instance().bus().register(new ChatNotifier());
+        FMLCommonHandler.instance().bus().register(new UpdateNoticeHandler());
         final Thread thread = new Thread(UpdateChecker::check, "UniDict update check");
         thread.setDaemon(true);
         thread.start();
@@ -171,29 +168,29 @@ public final class UpdateChecker
         return parts;
     }
 
+    /**
+     * Возвращает ожидающее сообщение (и сбрасывает его), чтобы обработчик тиков
+     * показал его ровно один раз. Вызывается только из {@link UpdateNoticeHandler}.
+     */
+    static IChatComponent takePendingMessage()
+    {
+        final IChatComponent message = pendingMessage;
+        if (message != null)
+            pendingMessage = null;
+        return message;
+    }
+
+    /**
+     * Возвращает сообщение, если показать его пока некому (игрок ещё не в мире).
+     */
+    static void restorePendingMessage(final IChatComponent message)
+    {
+        pendingMessage = message;
+    }
+
     private static void logDebug(final String message)
     {
         if (UniDict.getLogger() != null)
             UniDict.getLogger().debug(message);
-    }
-
-    @SideOnly(Side.CLIENT)
-    private static final class ChatNotifier
-    {
-        @SubscribeEvent
-        public void onClientTick(final TickEvent.ClientTickEvent event)
-        {
-            if (event.phase != TickEvent.Phase.END)
-                return;
-            final IChatComponent message = pendingMessage;
-            if (message == null)
-                return;
-            final Minecraft minecraft = Minecraft.getMinecraft();
-            if (minecraft == null || minecraft.thePlayer == null)
-                return;
-            pendingMessage = null;
-            minecraft.thePlayer.addChatMessage(message);
-            FMLCommonHandler.instance().bus().unregister(this);
-        }
     }
 }
