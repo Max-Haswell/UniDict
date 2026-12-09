@@ -8,6 +8,10 @@ general {
     # Не трогать унификацию вовсе (оставить только API для других модов).
     B:libraryMode=false
 
+    # Проверять обновления на GitHub Releases при запуске клиента.
+    # Запросов в сеть нет, если опция выключена; на сервере проверка не выполняется.
+    B:checkForUpdates=true
+
     # Ингредиенты новых рецептов регистрировать конкретными предметами, а не OreDict-именами.
     B:registerNewCraftingIngredientsAsItemStacks=false
 }

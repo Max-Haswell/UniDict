@@ -45,6 +45,9 @@ public final class Config
     private static final String general = Configuration.CATEGORY_GENERAL;
     public static final boolean keepOneEntry = config.getBoolean("keepOneEntry", general, false, "keep only one entry per ore dict entry?");
     public static final boolean libraryMode = config.getBoolean("libraryMode", general, false, "Enable this if you have mods that depend on UniDict but you don't like the unification.");
+    // Проверка обновлений на GitHub Releases: работает только на клиенте и только
+    // после полной загрузки игры, поэтому на сервере запросов нет.
+    public static final boolean checkForUpdates = config.getBoolean("checkForUpdates", general, true, "check GitHub Releases for a newer UniDict version? (client side only, no requests if disabled)");
     public static final List<String> itemStacksNamesToIgnore = Arrays.asList(config.getStringList("itemStacksNamesToIgnore", general, new String[]{}, "ItemStacks that you want to be ignored/not unified.\nExample Format: minecraft:iron_ingot#0"));
     public static final List<String> userOreDictEntries = Arrays.asList(config.getStringList("userOreDictEntries", general, new String[]{}, "This allows the user to add/remove entries before the unification happens.\n\nFormat to add entries to the OreDictionary:\nweirdStone+minecraft:stone#1\nFormat to remove entries from the OreDictionary:\nweirdStone-minecraft:stone#1"));
     // наполняется через API в рантайме (см. UniDictAPI#addItemStackToBlackList)

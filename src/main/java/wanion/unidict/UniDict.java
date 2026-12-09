@@ -26,6 +26,7 @@ import wanion.unidict.integration.AbstractIntegrationThread;
 import wanion.unidict.integration.IntegrationModule;
 import wanion.unidict.module.AbstractModule;
 import wanion.unidict.module.ModuleHandler;
+import wanion.unidict.handler.UpdateChecker;
 import wanion.unidict.handler.VillagerTradeHandler;
 import wanion.unidict.modconfig.ModConfigModule;
 import wanion.unidict.plugin.crafttweaker.UniDictCraftTweakerPlugin;
@@ -110,6 +111,9 @@ public final class UniDict
         // Удаление рецептов по kind из скриптов CraftTweaker — после пересборки рецептов интеграциями.
         if (isCraftTweakerLoaded())
             UniDictCraftTweakerPlugin.applyAll();
+        // Проверка обновлений: только клиент, только если включена в конфиге.
+        if (Config.checkForUpdates && FMLCommonHandler.instance().getSide().isClient())
+            UpdateChecker.schedule();
         SpecificKindItemStackComparator.nullify();
         uniResourceHandler = null;
         moduleHandler = null;
