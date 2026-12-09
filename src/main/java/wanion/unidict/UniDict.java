@@ -16,6 +16,7 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLLoadCompleteEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartedEvent;
 import cpw.mods.fml.common.network.NetworkCheckHandler;
 import cpw.mods.fml.relauncher.Side;
 import org.apache.logging.log4j.Logger;
@@ -111,13 +112,21 @@ public final class UniDict
         // Удаление рецептов по kind из скриптов CraftTweaker — после пересборки рецептов интеграциями.
         if (isCraftTweakerLoaded())
             UniDictCraftTweakerPlugin.applyAll();
-        // Проверка обновлений: только клиент, только если включена в конфиге.
+        // Проверка обновлений: клиент — сразу после загрузки (сообщение покажется в чате),
+        // сервер — в serverStarted(), чтобы строка попала в консоль уже после полного запуска.
         if (Config.checkForUpdates && FMLCommonHandler.instance().getSide().isClient())
             UpdateChecker.schedule();
         SpecificKindItemStackComparator.nullify();
         uniResourceHandler = null;
         moduleHandler = null;
         dependencies = null;
+    }
+
+    @Mod.EventHandler
+    public void serverStarted(final FMLServerStartedEvent event)
+    {
+        if (Config.checkForUpdates && FMLCommonHandler.instance().getSide().isServer())
+            UpdateChecker.schedule();
     }
 
     private static boolean isCraftTweakerLoaded()

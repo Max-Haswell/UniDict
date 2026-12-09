@@ -85,8 +85,9 @@
   принимали унифицированные предметы.
 * Добавляет рецепты сжатия «9 мелких → 1 крупный» и обратные.
 * Может удалять «нестандартные» предметы из входов машин (`inputReplacement`).
-* Сообщает в чат о новой версии на [GitHub Releases](https://github.com/Max-Haswell/UniDict/releases)
-  (только клиент; отключается опцией `B:checkForUpdates=false` в `config/UniDict.cfg`).
+* Сообщает о новой версии на [GitHub Releases](https://github.com/Max-Haswell/UniDict/releases):
+  клиент — в чат, сервер — в консоль после полного запуска (отключается опцией
+  `B:checkForUpdates=false` в `config/UniDict.cfg`).
 
 ## Статус интеграций
 

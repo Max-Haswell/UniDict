@@ -11,14 +11,6 @@ package wanion.unidict.handler;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import cpw.mods.fml.common.FMLCommonHandler;
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-import net.minecraft.event.ClickEvent;
-import net.minecraft.event.HoverEvent;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.ChatStyle;
-import net.minecraft.util.EnumChatFormatting;
-import net.minecraft.util.IChatComponent;
 import wanion.unidict.UniDict;
 import wanion.unidict.common.Reference;
 
@@ -34,12 +26,15 @@ import java.util.regex.Pattern;
 /**
  * Проверка обновлений по последнему релизу GitHub.
  * <p>
- * Работает только на клиенте и только если в конфиге включён {@code B:checkForUpdates}
- * (категория {@code general}). Запрос уходит в отдельном демон-потоке уже после
- * {@code FMLLoadCompleteEvent}, поэтому загрузка игры не ждёт сеть; сообщение
- * показывается в чат, как только игрок окажется в мире.
+ * Запрос уходит в отдельном демон-потоке, поэтому загрузка не ждёт сеть.
+ * Куда попадает результат:
+ * <ul>
+ *     <li>клиент — сообщение в чат при входе в мир (см. {@link UpdateNoticeHandler});</li>
+ *     <li>сервер — строка в консоль, но только после полного запуска
+ *     ({@code FMLServerStartedEvent}), чтобы сообщение не терялось среди логов загрузки.</li>
+ * </ul>
+ * Полностью отключается опцией {@code B:checkForUpdates=false}.
  */
-@SideOnly(Side.CLIENT)
 public final class UpdateChecker
 {
     private static final String LATEST_RELEASE_API = "https://api.github.com/repos/Max-Haswell/UniDict/releases/latest";
@@ -48,8 +43,8 @@ public final class UpdateChecker
     private static final int READ_TIMEOUT = 7000;
 
     private static final Pattern DIGITS = Pattern.compile("\\d+");
+    private static final Pattern MC_PREFIX = Pattern.compile("^\\d+\\.\\d+\\.\\d+-");
 
-    private static volatile IChatComponent pendingMessage;
     private static volatile boolean started;
 
     private UpdateChecker()
@@ -57,14 +52,17 @@ public final class UpdateChecker
     }
 
     /**
-     * Запускает фоновую проверку один раз за запуск игры.
+     * Запускает фоновую проверку один раз за запуск: на клиенте — после
+     * {@code FMLLoadCompleteEvent}, на сервере — после {@code FMLServerStartedEvent}.
      */
     public static void schedule()
     {
         if (started)
             return;
         started = true;
-        FMLCommonHandler.instance().bus().register(new UpdateNoticeHandler());
+        // Слушатель тиков нужен только клиенту (чат); на сервере сообщение идёт в лог.
+        if (FMLCommonHandler.instance().getSide().isClient())
+            UpdateNoticeHandler.register();
         final Thread thread = new Thread(UpdateChecker::check, "UniDict update check");
         thread.setDaemon(true);
         thread.start();
@@ -97,15 +95,17 @@ public final class UpdateChecker
                 return;
             final String tag = release.get("tag_name").getAsString();
             if (!isNewer(tag)) {
-                // Полезно для диагностики: одна строка в логе подтверждает, что запрос
-                // к GitHub прошёл и версия сравнилась.
-                logInfo("Проверка обновлений: установлена актуальная версия {} (последний релиз {}).", Reference.MOD_VERSION, tag);
+                // Полезно для диагностики: строка в логе подтверждает, что запрос
+                // к GitHub прошёл и версии сравнились.
+                logInfo("[UniDict] Проверка обновлений: установлена актуальная версия {} (последний релиз {}).",
+                        displayVersion(Reference.MOD_VERSION), displayVersion(tag));
                 return;
             }
             final String page = release.has("html_url") && !release.get("html_url").isJsonNull() ? release.get("html_url").getAsString() : RELEASES_PAGE;
-            if (UniDict.getLogger() != null)
-                UniDict.getLogger().info("Доступна новая версия UniDict: {} (установлена {}). Скачать: {}", tag, Reference.MOD_VERSION, page);
-            pendingMessage = buildMessage(tag, page);
+            logInfo("[UniDict] Доступна новая версия {}, у вас {}. Скачать: {}",
+                    displayVersion(tag), displayVersion(Reference.MOD_VERSION), page);
+            if (FMLCommonHandler.instance().getSide().isClient())
+                UpdateNoticeHandler.queue(tag, page);
         } catch (Throwable throwable) {
             // Нет сети, прокси, сбой разбора JSON — мод не должен из-за этого падать.
             logDebug("Не удалось проверить обновления: " + throwable);
@@ -115,22 +115,19 @@ public final class UpdateChecker
         }
     }
 
-    private static IChatComponent buildMessage(final String tag, final String page)
+    /**
+     * Приводит версию к виду, который видит пользователь:
+     * {@code 1.7.10-2.9.85} и {@code v2.9.86} → {@code UniDict-v2.9.85} / {@code UniDict-v2.9.86}.
+     */
+    static String displayVersion(final String version)
     {
-        final IChatComponent link = new ChatComponentText(page);
-        link.setChatStyle(new ChatStyle()
-                .setColor(EnumChatFormatting.AQUA)
-                .setUnderlined(true)
-                .setChatClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, page))
-                .setChatHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ChatComponentText("Открыть страницу релиза " + tag))));
-        final IChatComponent prefix = new ChatComponentText("[UniDict] ");
-        prefix.setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GOLD));
-        final IChatComponent text = new ChatComponentText("Доступна новая версия " + tag + ", у вас " + Reference.MOD_VERSION + ". Скачать: ");
-        final IChatComponent message = new ChatComponentText("");
-        message.appendSibling(prefix);
-        message.appendSibling(text);
-        message.appendSibling(link);
-        return message;
+        String value = version == null ? "" : version.trim();
+        value = MC_PREFIX.matcher(value).replaceFirst("");
+        if (value.isEmpty())
+            return "UniDict-v?";
+        if (!value.startsWith("v") && !value.startsWith("V"))
+            value = "v" + value;
+        return "UniDict-" + value;
     }
 
     /**
@@ -170,26 +167,6 @@ public final class UpdateChecker
             }
         }
         return parts;
-    }
-
-    /**
-     * Возвращает ожидающее сообщение (и сбрасывает его), чтобы обработчик тиков
-     * показал его ровно один раз. Вызывается только из {@link UpdateNoticeHandler}.
-     */
-    static IChatComponent takePendingMessage()
-    {
-        final IChatComponent message = pendingMessage;
-        if (message != null)
-            pendingMessage = null;
-        return message;
-    }
-
-    /**
-     * Возвращает сообщение, если показать его пока некому (игрок ещё не в мире).
-     */
-    static void restorePendingMessage(final IChatComponent message)
-    {
-        pendingMessage = message;
     }
 
     private static void logInfo(final String message, final Object... arguments)

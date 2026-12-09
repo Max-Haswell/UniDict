@@ -68,8 +68,9 @@ mods.unidict.newShapelessRecipeTemplate("nugget", 9, ["ingot"]);
 ## 5. Конфигурация
 
 * `config/UniDict/UniDict.cfg` — general (в том числе `checkForUpdates` — проверка
-  новой версии на GitHub Releases, только на клиенте), inputReplacement, resources,
-  dump, vanillaIntegrations, reflectionIntegrations, integrations, modules.
+  новой версии на GitHub Releases: клиент пишет в чат, сервер — в консоль после полного
+  запуска), inputReplacement, resources, dump, vanillaIntegrations,
+  reflectionIntegrations, integrations, modules.
 * `config/UniDict/IntegrationModule.cfg` — флаг на каждую интеграцию.
 * `config/UniDict/ModConfigModule.cfg` — правка конфигов NuclearCraft/TConstruct.
 * `config/UniDict/specificEntrySorting.json`, `config/UniDict/jsonFormatGuide.txt`,
