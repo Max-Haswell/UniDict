@@ -96,8 +96,12 @@ public final class UpdateChecker
             if (release == null || !release.has("tag_name"))
                 return;
             final String tag = release.get("tag_name").getAsString();
-            if (!isNewer(tag))
+            if (!isNewer(tag)) {
+                // Полезно для диагностики: одна строка в логе подтверждает, что запрос
+                // к GitHub прошёл и версия сравнилась.
+                logInfo("Проверка обновлений: установлена актуальная версия {} (последний релиз {}).", Reference.MOD_VERSION, tag);
                 return;
+            }
             final String page = release.has("html_url") && !release.get("html_url").isJsonNull() ? release.get("html_url").getAsString() : RELEASES_PAGE;
             if (UniDict.getLogger() != null)
                 UniDict.getLogger().info("Доступна новая версия UniDict: {} (установлена {}). Скачать: {}", tag, Reference.MOD_VERSION, page);
@@ -186,6 +190,12 @@ public final class UpdateChecker
     static void restorePendingMessage(final IChatComponent message)
     {
         pendingMessage = message;
+    }
+
+    private static void logInfo(final String message, final Object... arguments)
+    {
+        if (UniDict.getLogger() != null)
+            UniDict.getLogger().info(message, arguments);
     }
 
     private static void logDebug(final String message)
