@@ -13,6 +13,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import wanion.unidict.Config;
+import wanion.unidict.UniDict;
 import wanion.unidict.resource.ResourceHandler;
 
 import javax.annotation.Nonnull;
@@ -83,12 +84,32 @@ public final class Util
         }
     }
 
-    public static <E> void setField(Class clas, String name, Object instance, E newInstance) {
+    /**
+     * Выставляет поле через рефлексию.
+     *
+     * <p>Раньше любая ошибка (поле стало {@code final}, несовпадение типа значения —
+     * например, мод переименовал {@code String[]} в {@code boolean}) уходила в
+     * {@code printStackTrace()}, то есть в stderr мимо лога: правка конфига «не
+     * применялась» без единого следа в {@code latest.log}. Теперь причина пишется
+     * в лог мода, а результат возвращается вызывающему.</p>
+     *
+     * @return {@code true}, если значение удалось записать
+     */
+    public static <E> boolean setField(Class clas, String name, Object instance, E newInstance) {
         try {
             final Field field = clas.getDeclaredField(name);
             field.setAccessible(true);
             field.set(instance, newInstance);
-        } catch (Exception e) { e.printStackTrace(); }
+            return true;
+        } catch (Exception e) {
+            final String message = "UniDict couldn't set the field " + clas.getName() + '.' + name
+                    + " (value type: " + (newInstance != null ? newInstance.getClass().getName() : "null") + ")";
+            if (UniDict.getLogger() != null)
+                UniDict.getLogger().warn(message, e);
+            else
+                e.printStackTrace();
+            return false;
+        }
     }
 
     /**

@@ -32,8 +32,9 @@ import wanion.unidict.common.Util;
 import javax.annotation.Nonnull;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -177,17 +178,17 @@ public final class UniResourceHandler
         });
         allTheKinds.forEach(Resource::register);
         if (Config.kindDebugMode) {
-            try (final BufferedWriter bw = new BufferedWriter(new FileWriter(new File("." + Reference.SLASH + "logs" + Reference.SLASH + "kindDebugLog.txt")))) {
+            try (final BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(new File("." + Reference.SLASH + "logs" + Reference.SLASH + "kindDebugLog.txt")), "UTF-8"))) {
                 allTheKinds.forEach(kind -> {
                     try {
                         bw.write(kind);
                         bw.newLine();
                     } catch (IOException e) {
-                        e.printStackTrace();
+                        UniDict.getLogger().error("UniDict couldn't write the kind debug log.", e);
                     }
                 });
             } catch (IOException e) {
-                e.printStackTrace();
+                UniDict.getLogger().error("UniDict couldn't write the kind debug log.", e);
             }
         }
         basicResourceMap.forEach((resourceName, kinds) -> {
@@ -253,7 +254,7 @@ public final class UniResourceHandler
                 UniDict.getLogger().error("UniDict couldn't create the jsonFormatGuide.txt file.");
                 return;
             }
-            try (final BufferedWriter bw = new BufferedWriter(new FileWriter(jsonFormatGuideFile))) {
+            try (final BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(jsonFormatGuideFile), "UTF-8"))) {
                 bw.write("In order to use specificEntrySorting.json you must use the following format:");
                 bw.newLine();
                 bw.newLine();
@@ -280,7 +281,7 @@ public final class UniResourceHandler
                 bw.write("]");
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            UniDict.getLogger().error("UniDict couldn't write the jsonFormatGuide.txt file.", e);
         }
     }
 
@@ -293,39 +294,54 @@ public final class UniResourceHandler
         if (!Config.kindsDump && !Config.entriesDump && !Config.unifiedEntriesDump)
             return;
         final File dumpDir = new File("." + Reference.SLASH + "config" + Reference.SLASH + Reference.MOD_NAME + Reference.SLASH + "dump");
-        if (dumpDir.exists())
-            return;
-        if (!dumpDir.mkdirs()) {
+        // Раньше проверялось существование только каталога: если он остался от прошлого
+        // запуска (например, с одним kinds.txt), включённые позже entries/unifiedEntries
+        // уже не записывались никогда.
+        if (!dumpDir.isDirectory() && !dumpDir.mkdirs()) {
             UniDict.getLogger().error("UniDict couldn't create the dump folder.");
             return;
         }
         try {
             if (Config.kindsDump)
-                writeLines(new File(dumpDir, "kinds.txt"), Resource.getKinds());
+                writeDumpFile(new File(dumpDir, "kinds.txt"), Resource.getKinds());
             if (Config.entriesDump) {
                 final List<String> entries = new ArrayList<>();
                 apiResourceMap.values().forEach(resource -> resource.getChildrenMap().forEachValue(container -> {
                     entries.add(container.name);
                     return true;
                 }));
-                writeLines(new File(dumpDir, "entries.txt"), entries);
+                writeDumpFile(new File(dumpDir, "entries.txt"), entries);
             }
             if (Config.unifiedEntriesDump) {
                 final List<String> unifiedEntries = new ArrayList<>();
                 resourceMap.values().forEach(resource -> resource.getChildrenMap().forEachValue(container -> {
-                    unifiedEntries.add(container.name + " -> " + container.getMainEntry().getDisplayName());
+                    final ItemStack mainEntry = container.getMainEntry();
+                    unifiedEntries.add(container.name + " -> " + (mainEntry != null ? mainEntry.getDisplayName() : "<no main entry>"));
                     return true;
                 }));
-                writeLines(new File(dumpDir, "unifiedEntries.txt"), unifiedEntries);
+                writeDumpFile(new File(dumpDir, "unifiedEntries.txt"), unifiedEntries);
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            UniDict.getLogger().error("UniDict couldn't write the dump files.", e);
         }
+    }
+
+    /**
+     * Каждый дамп создаётся один раз: существующий файл не перезаписывается,
+     * но и не мешает создать остальные.
+     */
+    private static void writeDumpFile(final File file, final Collection<String> lines) throws IOException
+    {
+        if (file.exists())
+            return;
+        writeLines(file, lines);
     }
 
     private static void writeLines(final File file, final Collection<String> lines) throws IOException
     {
-        try (final BufferedWriter bw = new BufferedWriter(new FileWriter(file))) {
+        // Явный UTF-8: раньше использовалась платформенная кодировка, и на Windows
+        // с cp1251 названия предметов в дампах превращались в «кракозябры».
+        try (final BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file), "UTF-8"))) {
             for (final String line : lines) {
                 bw.write(line);
                 bw.newLine();
