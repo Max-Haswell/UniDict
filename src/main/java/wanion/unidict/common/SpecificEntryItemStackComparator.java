@@ -77,26 +77,30 @@ public final class SpecificEntryItemStackComparator implements Comparator<ItemSt
             try (final JsonReader jsonReader = new JsonReader(new FileReader(jsonFile))) {
                 jsonReader.beginArray();
                 while (jsonReader.hasNext()) {
+                    // Порядок ключей в объекте не гарантирован: раньше разбор ждал
+                    // строго "entryName", затем "modIdPriorityList", и запись молча
+                    // пропускалась, если поля шли иначе или было лишнее поле.
                     jsonReader.beginObject();
-                    if (!jsonReader.nextName().equals("entryName")) {
-                        jsonReader.skipValue();
-                        jsonReader.endObject();
-                        continue;
+                    String entryName = null;
+                    TObjectIntMap<String> ownerOfEntry = null;
+                    while (jsonReader.hasNext()) {
+                        final String name = jsonReader.nextName();
+                        if ("entryName".equals(name)) {
+                            entryName = jsonReader.nextString();
+                        } else if ("modIdPriorityList".equals(name)) {
+                            jsonReader.beginArray();
+                            ownerOfEntry = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
+                            int i = 0;
+                            while (jsonReader.hasNext())
+                                ownerOfEntry.put(jsonReader.nextString(), i++);
+                            jsonReader.endArray();
+                        } else {
+                            jsonReader.skipValue();
+                        }
                     }
-                    final String entryName = jsonReader.nextString();
-                    if (!jsonReader.nextName().equals("modIdPriorityList")) {
-                        jsonReader.skipValue();
-                        jsonReader.endObject();
-                        continue;
-                    }
-                    jsonReader.beginArray();
-                    final TObjectIntMap<String> ownerOfEntry = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
-                    int i = 0;
-                    while (jsonReader.hasNext())
-                        ownerOfEntry.put(jsonReader.nextString(), i++);
-                    jsonReader.endArray();
                     jsonReader.endObject();
-                    entrySpecificComparators.put(entryName, new SpecificEntryItemStackComparator(ownerOfEntry));
+                    if (entryName != null && ownerOfEntry != null)
+                        entrySpecificComparators.put(entryName, new SpecificEntryItemStackComparator(ownerOfEntry));
                 }
                 jsonReader.endArray();
             }

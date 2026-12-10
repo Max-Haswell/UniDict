@@ -107,9 +107,14 @@ public final class UniOreDictionary implements IDependence
     public static List<ItemStack> get(final ItemStack thing)
     {
         final int thingId = MetaItem.get(thing);
-        if (stackToId.containsKey(thingId))
-            return idToStack.get(stackToId.get(thingId).get(0));
-        return null;
+        if (thingId == 0)
+            return null;
+        // stackToId хранит список id: он может быть пустым, а сам id — указывать
+        // на несуществующую запись (после правок OreDict интеграциями).
+        final List<Integer> oreDictIds = stackToId.get(thingId);
+        if (oreDictIds == null || oreDictIds.isEmpty())
+            return null;
+        return get(oreDictIds.get(0));
     }
 
     public static List<Matcher> getThoseThatMatches(@RegEx final String regex)

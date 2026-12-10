@@ -18,6 +18,7 @@ import wanion.unidict.UniDict;
 import wanion.unidict.UniDict.IDependence;
 import wanion.unidict.api.UniDictAPI;
 import wanion.unidict.resource.Resource;
+import wanion.unidict.resource.UniResourceContainer;
 
 import java.util.List;
 
@@ -25,7 +26,6 @@ public final class ResourceHelper implements IDependence
 {
     private final TObjectIntMap<List> oreKindMap = new TObjectIntHashMap<>();
     private final TIntLongMap stackKindMap = new TIntLongHashMap();
-    private final UniDictAPI uniDictAPI = UniDict.getAPI();
 
     public long get(final Object thing)
     {
@@ -36,8 +36,20 @@ public final class ResourceHelper implements IDependence
     {
         if (kind == 0)
             return;
+        // API берём в момент вызова: раньше ссылка кэшировалась в конструкторе и могла
+        // быть null, если хелпер создавали до регистрации зависимостей.
+        final UniDictAPI uniDictAPI = UniDict.getAPI();
+        if (uniDictAPI == null) {
+            UniDict.getLogger().warn("ResourceHelper.prepare(" + kind + ") called before UniDictAPI is available, skipping.");
+            return;
+        }
         for (final Resource resource : uniDictAPI.getResources(kind)) {
-            final List<ItemStack> entries = resource.getChild(kind).getEntries();
+            final UniResourceContainer child = resource.getChild(kind);
+            if (child == null)
+                continue;
+            final List<ItemStack> entries = child.getEntries();
+            if (entries == null)
+                continue;
             oreKindMap.put(entries, kind);
             MetaItem.populateMap(entries, stackKindMap, kind);
         }

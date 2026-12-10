@@ -16,6 +16,11 @@ import wanion.unidict.module.AbstractModuleThread;
 import wanion.unidict.module.SpecifiedLoadStage;
 
 import javax.annotation.Nonnull;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Общая база для «правки чужих конфигов»: после того как мод загрузил свои настройки,
@@ -32,15 +37,25 @@ public abstract class AbstractModConfigThread extends AbstractModuleThread
         super(threadName, "Mod Config");
     }
 
+    /**
+     * Список модов в порядке приоритета. Раньше массив строился по индексам карты:
+     * при дублях в {@code S:ownerOfEveryThing} (карта хранит только последний индекс)
+     * в массиве появлялись дыры и {@code null}-элементы, которые уходили прямо
+     * в конфиг NuclearCraft.
+     */
     @Nonnull
     protected String[] getPreferredMods()
     {
-        final String[] preferredMods = new String[Config.ownerOfEveryThing.size()];
+        final List<Map.Entry<String, Integer>> mods = new ArrayList<>();
         Config.ownerOfEveryThing.forEachEntry((modId, index) -> {
-            if (index >= 0 && index < preferredMods.length)
-                preferredMods[index] = modId;
+            mods.add(new AbstractMap.SimpleImmutableEntry<>(modId, index));
             return true;
         });
+        mods.sort(Comparator.comparingInt(Map.Entry::getValue));
+        final String[] preferredMods = new String[mods.size()];
+        for (int i = 0; i < mods.size(); i++)
+            preferredMods[i] = mods.get(i).getKey();
         return preferredMods;
     }
+
 }

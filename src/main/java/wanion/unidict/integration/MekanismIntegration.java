@@ -9,8 +9,6 @@ package wanion.unidict.integration;
  */
 
 import gnu.trove.set.TIntSet;
-import gnu.trove.set.TIntSet;
-import gnu.trove.set.hash.TIntHashSet;
 import gnu.trove.set.hash.TIntHashSet;
 import mekanism.common.recipe.RecipeHandler;
 import mekanism.common.recipe.inputs.InfusionInput;

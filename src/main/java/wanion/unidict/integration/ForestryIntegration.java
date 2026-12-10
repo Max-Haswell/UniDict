@@ -15,6 +15,7 @@ import forestry.core.items.ItemCrated;
 import forestry.core.recipes.ShapedRecipeCustom;
 import forestry.factory.recipes.CarpenterRecipe;
 import forestry.factory.recipes.CarpenterRecipeManager;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import wanion.unidict.Config;
 import wanion.unidict.MetaItem;
@@ -24,6 +25,7 @@ import wanion.unidict.common.Util;
 import wanion.unidict.helper.NEIHelper;
 import wanion.unidict.resource.UniResourceContainer;
 
+import javax.annotation.Nonnull;
 import java.util.*;
 
 final class ForestryIntegration extends AbstractIntegrationThread
@@ -41,15 +43,30 @@ final class ForestryIntegration extends AbstractIntegrationThread
     private void populateThingsToRemove()
     {
         if (resourceHandler.resourceExists("Bronze")) {
-            thingsToRemove.add(MetaItem.get(GameData.getItemRegistry().getRaw("Forestry:cratedBronze")));
-            thingsToRemove.add(MetaItem.get(GameData.getItemRegistry().getRaw("Forestry:cratedBrass")));
+            addCrate("Forestry:cratedBronze");
+            addCrate("Forestry:cratedBrass");
         }
         if (resourceHandler.resourceExists("Tin"))
-            thingsToRemove.add(MetaItem.get(GameData.getItemRegistry().getRaw("Forestry:cratedTin")));
+            addCrate("Forestry:cratedTin");
         if (resourceHandler.resourceExists("Copper"))
-            thingsToRemove.add(MetaItem.get(GameData.getItemRegistry().getRaw("Forestry:cratedCopper")));
+            addCrate("Forestry:cratedCopper");
         if (resourceHandler.resourceExists("Silver"))
-            thingsToRemove.add(MetaItem.get(GameData.getItemRegistry().getRaw("Forestry:cratedSilver")));
+            addCrate("Forestry:cratedSilver");
+    }
+
+    /**
+     * Раньше здесь был {@code MetaItem.get(GameData.getItemRegistry().getRaw(name))} без проверки:
+     * если в конкретной сборке Forestry такого предмета нет, в список попадал {@code 0},
+     * а {@code new ItemStack(null)} в {@link #bronzeThings()} падал с NPE.
+     */
+    private void addCrate(@Nonnull final String registryName)
+    {
+        final Item item = GameData.getItemRegistry().getRaw(registryName);
+        if (item == null) {
+            UniDict.getLogger().debug(threadName + "item \"" + registryName + "\" not found, skipping.");
+            return;
+        }
+        thingsToRemove.add(MetaItem.get(item));
     }
 
     @Override
@@ -59,8 +76,8 @@ final class ForestryIntegration extends AbstractIntegrationThread
             removeBadCarpenterOutputs(carpenterRecipes);
             if (resourceHandler.containerExists("ingotBronze"))
                 bronzeThings();
-                createCratesDefault();
-                ForestryUniHelper.registerCratesAndCreateRecipes(uniDictCrates);
+            createCratesDefault();
+            ForestryUniHelper.registerCratesAndCreateRecipes(uniDictCrates);
         } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
         return threadName + "All these bees... they can hurt, you know?";
     }
@@ -84,8 +101,20 @@ final class ForestryIntegration extends AbstractIntegrationThread
     private void bronzeThings()
     {
         final UniResourceContainer ingotBronze = resourceHandler.getContainer("ingotBronze");
-        carpenterRecipes.add(new CarpenterRecipe(5, null, null, new ShapedRecipeCustom(ingotBronze.getMainEntry(2), "X  ", "   ", "   ", 'X', new ItemStack(GameData.getItemRegistry().getRaw("Forestry:brokenBronzePickaxe")))));
-        carpenterRecipes.add(new CarpenterRecipe(5, null, null, new ShapedRecipeCustom(ingotBronze.getMainEntry(1), "X  ", "   ", "   ", 'X', new ItemStack(GameData.getItemRegistry().getRaw("Forestry:brokenBronzeShovel")))));
+        if (ingotBronze == null)
+            return;
+        addBronzeRepairRecipe(ingotBronze, "Forestry:brokenBronzePickaxe", 2);
+        addBronzeRepairRecipe(ingotBronze, "Forestry:brokenBronzeShovel", 1);
+    }
+
+    private void addBronzeRepairRecipe(@Nonnull final UniResourceContainer ingotBronze, @Nonnull final String brokenItemName, final int ingots)
+    {
+        final Item brokenItem = GameData.getItemRegistry().getRaw(brokenItemName);
+        if (brokenItem == null) {
+            UniDict.getLogger().debug(threadName + "item \"" + brokenItemName + "\" not found, skipping bronze repair recipe.");
+            return;
+        }
+        carpenterRecipes.add(new CarpenterRecipe(5, null, null, new ShapedRecipeCustom(ingotBronze.getMainEntry(ingots), "X  ", "   ", "   ", 'X', new ItemStack(brokenItem))));
     }
 
     private void createCratesDefault()
