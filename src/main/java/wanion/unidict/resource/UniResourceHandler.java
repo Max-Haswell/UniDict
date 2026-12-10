@@ -40,7 +40,9 @@ import java.util.regex.Pattern;
 public final class UniResourceHandler
 {
     private static final TIntSet kindBlackSet = new TIntHashSet();
+    private static boolean kindBlackSetInitialized = false;
     private static final TIntSet neiItemBlackSet = new TIntHashSet();
+    private static boolean neiItemBlackSetInitialized = false;
     private static boolean hasInit;
     private final Map<String, Resource> apiResourceMap = new THashMap<>();
     private final Map<String, Resource> resourceMap = new THashMap<>();
@@ -331,17 +333,26 @@ public final class UniResourceHandler
         }
     }
 
+    /**
+     * Блэклисты заполняются один раз по флагу. Раньше признаком «уже заполнено» был
+     * {@code isEmpty()}: при пустом списке в конфиге разбор повторялся на каждый вызов
+     * (а вызывается он для каждого контейнера при скрытии в NEI).
+     */
     static TIntSet getNEIItemBlackSet()
     {
-        if (neiItemBlackSet.isEmpty())
+        if (!neiItemBlackSetInitialized) {
+            neiItemBlackSetInitialized = true;
             Util.stringListToItemStackList(Config.hideInNEIItemBlackList).forEach(itemStack -> neiItemBlackSet.add(MetaItem.get(itemStack)));
+        }
         return neiItemBlackSet;
     }
 
     static TIntSet getKindBlackSet()
     {
-        if (kindBlackSet.isEmpty())
+        if (!kindBlackSetInitialized) {
+            kindBlackSetInitialized = true;
             Config.hideInNEIBlackSet.forEach(blackKind -> kindBlackSet.add(Resource.getKindOfName(blackKind)));
+        }
         return kindBlackSet;
     }
 }

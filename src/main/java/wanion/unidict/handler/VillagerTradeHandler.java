@@ -34,7 +34,6 @@ public final class VillagerTradeHandler
 {
     private static final int INTERVAL = 100;
     private static final String[] BUYING_LIST_FIELDS = {"buyingList", "field_70963_i"};
-    private static final String[] TRADE_FIELDS = {"itemToBuy", "secondItemToBuy", "itemToSell"};
 
     private int tick = 0;
     // Ссылка кэшируется: после loadComplete UniDict освобождает зависимости,
@@ -61,6 +60,12 @@ public final class VillagerTradeHandler
         }
     }
 
+    /**
+     * Поля сделки ({@code itemToBuy}, {@code secondItemToBuy}, {@code itemToSell}) раньше
+     * искались по MCP-именам — в production-клиенте они называются {@code field_7739x_},
+     * поэтому унификация сделок там молча не работала. Теперь берутся все поля
+     * {@link MerchantRecipe} типа {@link ItemStack}: их ровно три, и имена не важны.
+     */
     @SuppressWarnings("unchecked")
     private void unifyVillager(@Nonnull final EntityVillager villager, @Nonnull final ResourceHandler resourceHandler)
     {
@@ -70,15 +75,22 @@ public final class VillagerTradeHandler
         for (final MerchantRecipe recipe : recipes) {
             if (recipe == null)
                 continue;
-            for (final String fieldName : TRADE_FIELDS) {
-                final Object value = readField(recipe, MerchantRecipe.class, fieldName);
-                if (!(value instanceof ItemStack))
+            for (final Field field : MerchantRecipe.class.getDeclaredFields()) {
+                if (field.getType() != ItemStack.class)
                     continue;
-                final ItemStack current = (ItemStack) value;
-                final ItemStack unified = resourceHandler.getMainItemStack(current);
-                // сравнение по содержимому: иначе одинаковый стек перезаписывался каждые 100 тиков
-                if (unified != null && unified != current && !ItemStack.areItemStacksEqual(current, unified))
-                    writeField(recipe, MerchantRecipe.class, fieldName, unified);
+                try {
+                    field.setAccessible(true);
+                    final Object value = field.get(recipe);
+                    if (!(value instanceof ItemStack))
+                        continue;
+                    final ItemStack current = (ItemStack) value;
+                    final ItemStack unified = resourceHandler.getMainItemStack(current);
+                    // сравнение по содержимому: иначе одинаковый стек перезаписывался каждые 100 тиков
+                    if (unified != null && unified != current && !ItemStack.areItemStacksEqual(current, unified))
+                        field.set(recipe, unified);
+                } catch (Exception ignored) {
+                    // доступ к полю не должен валить серверный тик
+                }
             }
         }
     }
@@ -100,18 +112,4 @@ public final class VillagerTradeHandler
         return null;
     }
 
-    private static void writeField(@Nonnull final Object instance, @Nonnull final Class<?> startClass, @Nonnull final String name, @Nonnull final Object value)
-    {
-        for (Class<?> clazz = startClass; clazz != null && clazz != Object.class; clazz = clazz.getSuperclass()) {
-            try {
-                final Field field = clazz.getDeclaredField(name);
-                field.setAccessible(true);
-                field.set(instance, value);
-                return;
-            } catch (NoSuchFieldException ignored) {
-            } catch (Exception e) {
-                return;
-            }
-        }
-    }
 }

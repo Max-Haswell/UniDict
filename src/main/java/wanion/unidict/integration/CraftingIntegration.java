@@ -201,8 +201,11 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 		if (recipeToRemovePatterns.isEmpty())
 			return false;
 		final String itemName = GameData.getItemRegistry().getNameForObject(output.getItem());
+		// Проверяем и имя, и «имя#meta»: так regex может отличить, например,
+		// minecraft:dye#4 от остальных вариантов того же предмета.
+		final String itemNameWithMeta = itemName + "#" + output.getItemDamage();
 		for (final Pattern pattern : recipeToRemovePatterns)
-			if (pattern.matcher(itemName).find())
+			if (pattern.matcher(itemName).find() || pattern.matcher(itemNameWithMeta).find())
 				return true;
 		return false;
 	}

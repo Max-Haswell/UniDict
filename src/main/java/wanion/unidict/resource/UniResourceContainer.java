@@ -119,7 +119,12 @@ public final class UniResourceContainer
             return;
         if (Config.hideInNEIEntryBlackSet.contains(name))
             return;
-        if (Config.hideInNEIResourceBlackSet.contains(name.replace(Resource.getNameOfKind(kind), "")))
+        // Раньше здесь был name.replace(kindName, "") — replace бьёт по ЛЮБОМУ вхождению,
+        // поэтому "dustTinyCopper" при kind "dust" превращался в "TinyCopper" и не совпадал
+        // с ресурсом "Copper" из конфига. Теперь срезается только префикс kind'а.
+        final String kindName = Resource.getNameOfKind(kind);
+        final String resourceName = (kindName != null && name.startsWith(kindName)) ? name.substring(kindName.length()) : name;
+        if (Config.hideInNEIResourceBlackSet.contains(resourceName))
             return;
         // если entry/kind исключены из keepOneEntry, то по конфигу их можно не прятать
         if (Config.keepOneEntry && Config.keepOneEntryDisableHideFromNEI && !isKeepOneEntryAllowed())

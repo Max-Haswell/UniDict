@@ -53,6 +53,15 @@
 | 29 | `recipe/*RecipeResearcher` (Vanilla, Forge, IC2, Mekanism) | Ключ группировки рецептов считался аддитивно (`key += 31 * value`): нечувствителен к порядку и легко даёт одинаковый ключ для разных наборов ингредиентов — разные рецепты склеивались и «терялись» | Общий хелпер `MetaItem.getRecipeKey(sortedKeys)` — полиномиальный хеш по отсортированному списку; все пять мест переведены на него |
 | 30 | `module/AbstractModule` | `InterruptedException` ловился вместе с `ExecutionException` без восстановления флага прерывания — вызывающий код не знал, что поток прерван | Отдельный `catch (InterruptedException)` с `Thread.currentThread().interrupt()` и своим сообщением в лог |
 
+## Пятый проход (сделки жителей, Crafting Integration, NEI-блэклисты)
+
+| № | Файл | Проблема | Как исправлено |
+|---:|---|---|---|
+| 31 | `handler/VillagerTradeHandler` | Поля сделки искались по MCP-именам (`itemToBuy`, `secondItemToBuy`, `itemToSell`). В production-клиенте и на сервере они называются `field_7739x_` → унификация сделок там **молча не работала** (в dev-окружении всё выглядело исправным) | Поля больше не ищутся по имени: перебираются все объявленные поля `MerchantRecipe` типа `ItemStack` (их ровно три) и заменяются, если содержимое отличается. Работает и в deobf, и в obf-среде |
+| 32 | `integration/CraftingIntegration` | Regex-фильтр `recipeToRemoveList` проверял только имя предмета, поэтому `#meta` в шаблоне ни на что не влиял: нельзя было удалить рецепты конкретного варианта (например, только `minecraft:dye#4`) | Шаблон проверяется и по имени, и по `имя#meta` |
+| 33 | `resource/UniResourceContainer` | `hideInNEIResourceBlackSet` сравнивался с `name.replace(kindName, "")` — `replace` убирает **любое** вхождение: `dustTinyCopper` при kind `dust` превращался в `TinyCopper`, и ресурс `Copper` из конфига не срабатывал | Срезается только префикс kind'а (`startsWith` + `substring`), остальное имя не трогается |
+| 34 | `resource/UniResourceHandler` | Признаком «блэклист уже построен» был `isEmpty()`: при пустом списке в конфиге `Util.stringListToItemStackList` вызывался на каждый запрос — а запрос идёт для каждого контейнера при скрытии в NEI | Добавлены флаги `kindBlackSetInitialized`/`neiItemBlackSetInitialized`, построение выполняется один раз |
+
 ## Регрессии, найденные уже в релизах
 
 | № | Версия | Проблема | Как исправлено |
