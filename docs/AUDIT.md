@@ -62,6 +62,14 @@
 | 33 | `resource/UniResourceContainer` | `hideInNEIResourceBlackSet` сравнивался с `name.replace(kindName, "")` — `replace` убирает **любое** вхождение: `dustTinyCopper` при kind `dust` превращался в `TinyCopper`, и ресурс `Copper` из конфига не срабатывал | Срезается только префикс kind'а (`startsWith` + `substring`), остальное имя не трогается |
 | 34 | `resource/UniResourceHandler` | Признаком «блэклист уже построен» был `isEmpty()`: при пустом списке в конфиге `Util.stringListToItemStackList` вызывался на каждый запрос — а запрос идёт для каждого контейнера при скрытии в NEI | Добавлены флаги `kindBlackSetInitialized`/`neiItemBlackSetInitialized`, построение выполняется один раз |
 
+## Шестой проход (компараторы, Config, шаблоны CraftTweaker)
+
+| № | Файл | Проблема | Как исправлено |
+|---:|---|---|---|
+| 35 | `common/SpecificKindItemStackComparator` | `nullify()` присваивал статической карте `null`. Вызывается в `loadComplete`, поэтому любой поздний `getComparatorFor(kind)` — сортировка ресурса через API, перезагрузка скриптов CraftTweaker — падал с NPE на `kindSpecificComparators.containsKey(...)` | Карта очищается (`clear()`), а не обнуляется; компараторы при необходимости создаются заново |
+| 36 | `Config.getOwnerOfEveryKindMap(int)` | `WordUtils.capitalize(Resource.getNameOfKind(kind))`: для kind `0` или неизвестного имени `getNameOfKind` возвращает `null` → NPE в компараторе и в любом API-вызове | При неизвестном kind пишется предупреждение и возвращается глобальный порядок `S:ownerOfEveryThing` |
+| 37 | `plugin/crafttweaker/UniDictCraftTweakerPlugin` | `template.applied = true` выставлялся **до** создания рецептов: исключение в середине цикла (например, на «кривой» ячейке шаблона) оставляло половину рецептов и запрещало повторную попытку при перезагрузке скриптов — а `logInfo` при этом вообще не выводился | Создание обёрнуто в `try/catch`: при ошибке — `logError` с причиной и шаблон **не** помечается применённым (можно повторить); флаг ставится только после успешного прохода |
+
 ## Регрессии, найденные уже в релизах
 
 | № | Версия | Проблема | Как исправлено |

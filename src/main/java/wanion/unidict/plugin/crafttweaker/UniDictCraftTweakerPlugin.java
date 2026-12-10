@@ -222,10 +222,10 @@ public final class UniDictCraftTweakerPlugin
             MineTweakerAPI.logError("[UniDict] Unknown output kind in recipe template: \"" + template.outputKind + "\"");
             return;
         }
-        template.applied = true;
         final ResourceHandler handler = getHandler();
         int created = 0;
-        for (final Resource resource : api.resources) {
+        try {
+            for (final Resource resource : api.resources) {
             final UniResourceContainer outputContainer = resource.getChild(outputKindId);
             if (outputContainer == null)
                 continue;
@@ -248,6 +248,13 @@ public final class UniDictCraftTweakerPlugin
             RecipeHelper.recipes.add(new ShapedOreRecipe(output, RecipeHelper.rawShapeToShape(concrete)));
             created++;
         }
+        } catch (Exception e) {
+            // Раньше шаблон помечался применённым ДО создания рецептов: исключение
+            // посередине оставляло часть рецептов и запрещало повторную попытку.
+            MineTweakerAPI.logError("[UniDict] Failed to create shaped recipes from template for kind \"" + template.outputKind + "\": " + e);
+            return;
+        }
+        template.applied = true;
         MineTweakerAPI.logInfo("[UniDict] Created " + created + " shaped recipes from template for kind \"" + template.outputKind + "\".");
     }
 
@@ -265,10 +272,10 @@ public final class UniDictCraftTweakerPlugin
             MineTweakerAPI.logError("[UniDict] Unknown output kind in recipe template: \"" + template.outputKind + "\"");
             return;
         }
-        template.applied = true;
         final ResourceHandler handler = getHandler();
         int created = 0;
-        for (final Resource resource : api.resources) {
+        try {
+            for (final Resource resource : api.resources) {
             final UniResourceContainer outputContainer = resource.getChild(outputKindId);
             if (outputContainer == null)
                 continue;
@@ -291,6 +298,13 @@ public final class UniDictCraftTweakerPlugin
             RecipeHelper.recipes.add(new ShapelessOreRecipe(output, concrete.toArray()));
             created++;
         }
+        } catch (Exception e) {
+            // Раньше шаблон помечался применённым ДО создания рецептов: исключение
+            // посередине оставляло часть рецептов и запрещало повторную попытку.
+            MineTweakerAPI.logError("[UniDict] Failed to create shapeless recipes from template for kind \"" + template.outputKind + "\": " + e);
+            return;
+        }
+        template.applied = true;
         MineTweakerAPI.logInfo("[UniDict] Created " + created + " shapeless recipes from template for kind \"" + template.outputKind + "\".");
     }
 

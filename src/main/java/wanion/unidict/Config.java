@@ -181,7 +181,14 @@ public final class Config
 
     public static TObjectIntMap<String> getOwnerOfEveryKindMap(int kind)
     {
-        final String kindName = WordUtils.capitalize(Resource.getNameOfKind(kind));
+        final String rawKindName = Resource.getNameOfKind(kind);
+        if (rawKindName == null) {
+            // kind 0 или неизвестный: раньше WordUtils.capitalize(null) падал с NPE.
+            if (UniDict.getLogger() != null)
+                UniDict.getLogger().warn("Requested the owner list for unknown kind " + kind + ", falling back to S:ownerOfEveryThing.");
+            return ownerOfEveryThing;
+        }
+        final String kindName = WordUtils.capitalize(rawKindName);
         final String[] ownerOfEveryKind = config.getStringList("ownerOfEvery" + kindName, resources, new String[]{"ThermalFoundation", "minecraft", "IC2", "TConstruct", "Mekanism", "Magneticraft"}, "entries of kind \"" + kindName + "\" will be sorted according to the modID list below\nmust be the exact modID.\n");
         final TObjectIntMap<String> ownerOfEveryThingMap = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
         for (int i = 0; i < ownerOfEveryKind.length; i++)

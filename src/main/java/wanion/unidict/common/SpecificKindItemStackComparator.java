@@ -40,9 +40,15 @@ public final class SpecificKindItemStackComparator implements Comparator<ItemSta
         return kindSpecificComparators.get(kind);
     }
 
+    /**
+     * Раньше здесь присваивался {@code null}: после {@code loadComplete} любой поздний
+     * вызов {@link #getComparatorFor(int)} (сортировка ресурса из API, перезагрузка
+     * скриптов CraftTweaker) падал с {@code NullPointerException}. Теперь карта просто
+     * очищается и остаётся рабочей.
+     */
     public static void nullify()
     {
-        kindSpecificComparators = null;
+        kindSpecificComparators.clear();
     }
 
     @Override
