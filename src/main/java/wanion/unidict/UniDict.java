@@ -119,7 +119,10 @@ public final class UniDict
         SpecificKindItemStackComparator.nullify();
         uniResourceHandler = null;
         moduleHandler = null;
-        dependencies = null;
+        // Карта зависимостей не обнуляется: поздний вызов UniDict.getDependencies()
+        // (API, скрипты CraftTweaker) получает пустой результат, а не NPE на null-поле.
+        if (dependencies != null)
+            dependencies.release();
     }
 
     @Mod.EventHandler
@@ -173,10 +176,13 @@ public final class UniDict
     {
         // Клиент обязан иметь UniDict; сервер может работать и без него
         // (мод полностью серверный по эффекту), но если он есть — версии должны совпадать.
-        // remoteVersions — моды «той стороны». На сервере проверяем клиента (он обязан иметь
-        // UniDict той же версии), на клиенте сервер может обойтись без мода.
+        // Важно: side — это сторона УДАЛЁННОГО узла, а не наша. На сервере к нам
+        // подключается клиент (side == CLIENT) — без мода его пускать нельзя; на клиенте
+        // к нам подключается сервер (side == SERVER) — он может обойтись без мода.
+        // Раньше условие было перевёрнуто: клиент без мода впускался на сервер, а мод-клиент
+        // отказывался подключаться к серверу без UniDict.
         final String remoteVersion = remoteVersions.get(MOD_ID);
-        return remoteVersion != null ? remoteVersion.equals(MOD_VERSION) : side == Side.CLIENT;
+        return remoteVersion != null ? remoteVersion.equals(MOD_VERSION) : side == Side.SERVER;
     }
 
     public interface IDependence {}
