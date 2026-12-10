@@ -33,22 +33,16 @@ public final class ForgeRecipeResearcher implements IRecipeResearcher<ShapedOreR
     public int getShapedRecipeKey(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler)
     {
         final TIntList recipeKeys = MetaItem.getList(((ShapedOreRecipe) recipe).getInput(), resourceHandler);
-        int recipeKey = 0;
         recipeKeys.sort();
-        for (final TIntIterator recipeKeysIterator = recipeKeys.iterator(); recipeKeysIterator.hasNext(); )
-            recipeKey += 31 * recipeKeysIterator.next();
-        return recipeKey;
+        return MetaItem.getRecipeKey(recipeKeys);
     }
 
     @Override
     public int getShapelessRecipeKey(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler)
     {
         final TIntList recipeKeys = MetaItem.getList(((ShapelessOreRecipe) recipe).getInput().toArray(), resourceHandler);
-        int recipeKey = 0;
         recipeKeys.sort();
-        for (final TIntIterator recipeKeysIterator = recipeKeys.iterator(); recipeKeysIterator.hasNext(); )
-            recipeKey += 31 * recipeKeysIterator.next();
-        return recipeKey;
+        return MetaItem.getRecipeKey(recipeKeys);
     }
 
     @SuppressWarnings("unchecked")

@@ -34,7 +34,6 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
     public int getShapedRecipeKey(@Nonnull IRecipe recipe, @Nonnull final ResourceHandler resourceHandler)
     {
         final TIntList recipeKeys = new TIntArrayList();
-        int recipeKey = 0;
         for (final Object input : ((AdvRecipe) recipe).input) {
             if (input instanceof ItemStack)
                 recipeKeys.add(MetaItem.get(resourceHandler.getMainItemStack((ItemStack) input)));
@@ -50,16 +49,13 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
                 recipeKeys.add(MetaItem.get(firstInput((IRecipeInput) input)));
         }
         recipeKeys.sort();
-        for (final TIntIterator recipeKeysIterator = recipeKeys.iterator(); recipeKeysIterator.hasNext(); )
-            recipeKey += 31 * recipeKeysIterator.next();
-        return recipeKey;
+        return MetaItem.getRecipeKey(recipeKeys);
     }
 
     @Override
     public int getShapelessRecipeKey(@Nonnull IRecipe recipe, @Nonnull final ResourceHandler resourceHandler)
     {
         final TIntList recipeKeys = new TIntArrayList();
-        int recipeKey = 0;
         for (final Object input : ((AdvShapelessRecipe) recipe).input) {
             if (input instanceof ItemStack)
                 recipeKeys.add(MetaItem.get(resourceHandler.getMainItemStack((ItemStack) input)));
@@ -76,9 +72,7 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
                 recipeKeys.add(MetaItem.get(firstInput((IRecipeInput) input)));
         }
         recipeKeys.sort();
-        for (final TIntIterator recipeKeysIterator = recipeKeys.iterator(); recipeKeysIterator.hasNext(); )
-            recipeKey += 31 * recipeKeysIterator.next();
-        return recipeKey;
+        return MetaItem.getRecipeKey(recipeKeys);
     }
 
     @Override

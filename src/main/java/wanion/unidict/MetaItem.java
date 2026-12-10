@@ -10,6 +10,7 @@ package wanion.unidict;
 
 import cpw.mods.fml.common.registry.FMLControlledNamespacedRegistry;
 import cpw.mods.fml.common.registry.GameData;
+import gnu.trove.iterator.TIntIterator;
 import gnu.trove.list.TIntList;
 import gnu.trove.list.array.TIntArrayList;
 import gnu.trove.map.TIntLongMap;
@@ -72,6 +73,24 @@ public final class MetaItem
         for (final ItemStack itemStack : itemStacks)
             cumulativeKey += get(itemStack);
         return cumulativeKey;
+    }
+
+    /**
+     * Ключ набора ингредиентов для группировки рецептов.
+     *
+     * <p>Раньше каждый исследователь рецептов считал {@code key += 31 * value}: сумма
+     * не чувствительна к порядку и легко даёт одинаковый ключ для разных наборов
+     * (например, [1, 2] и [2, 1] — это ожидаемо, а [1, 30] и [30, 1] совпадут с [10, 21]).
+     * Полиномиальный хеш по отсортированному списку таких совпадений практически не даёт.</p>
+     *
+     * @param sortedKeys ключи ингредиентов, отсортированные по возрастанию
+     */
+    public static int getRecipeKey(@Nonnull final TIntList sortedKeys)
+    {
+        int key = 0;
+        for (final TIntIterator keysIterator = sortedKeys.iterator(); keysIterator.hasNext(); )
+            key = key * 31 + keysIterator.next();
+        return key;
     }
 
     public static int[] getArray(final Collection<ItemStack> itemStackCollection)

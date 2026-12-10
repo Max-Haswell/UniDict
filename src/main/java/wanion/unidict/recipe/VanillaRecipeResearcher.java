@@ -32,22 +32,16 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
     public int getShapedRecipeKey(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler)
     {
         final TIntList recipeKeys = MetaItem.getList(((ShapedRecipes) recipe).recipeItems, resourceHandler);
-        int recipeKey = 0;
         recipeKeys.sort();
-        for (final TIntIterator recipeKeysIterator = recipeKeys.iterator(); recipeKeysIterator.hasNext(); )
-            recipeKey += 31 * recipeKeysIterator.next();
-        return recipeKey;
+        return MetaItem.getRecipeKey(recipeKeys);
     }
 
     @Override
     public int getShapelessRecipeKey(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler)
     {
         final TIntList recipeKeys = MetaItem.getList(((ShapelessRecipes) recipe).recipeItems.toArray(), resourceHandler);
-        int recipeKey = 0;
         recipeKeys.sort();
-        for (final TIntIterator recipeKeysIterator = recipeKeys.iterator(); recipeKeysIterator.hasNext(); )
-            recipeKey += 31 * recipeKeysIterator.next();
-        return recipeKey;
+        return MetaItem.getRecipeKey(recipeKeys);
     }
 
     @Override

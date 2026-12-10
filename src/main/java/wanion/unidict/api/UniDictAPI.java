@@ -115,7 +115,9 @@ public class UniDictAPI implements UniDict.IDependence
     public static List<ItemStack> getOreEntries(@Nonnull final String oreName)
     {
         final List<ItemStack> entries = UniOreDictionary.getUn(oreName);
-        return entries != null ? entries : java.util.Collections.emptyList();
+        // Раньше возвращался живой список OreDictionary: случайная правка результата
+        // меняла сам Ore Dictionary. Теперь это копия.
+        return entries != null ? new java.util.ArrayList<>(entries) : java.util.Collections.emptyList();
     }
 
     /**

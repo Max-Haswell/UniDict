@@ -121,10 +121,7 @@ public final class MekanismRecipeResearcher implements IRecipeResearcher<IRecipe
     {
         final TIntList recipeKeys = MetaItem.getList(ingredients.toArray(), resourceHandler);
         recipeKeys.sort();
-        int recipeKey = 0;
-        for (final TIntIterator iterator = recipeKeys.iterator(); iterator.hasNext(); )
-            recipeKey += 31 * iterator.next();
-        return recipeKey;
+        return MetaItem.getRecipeKey(recipeKeys);
     }
 
     /**

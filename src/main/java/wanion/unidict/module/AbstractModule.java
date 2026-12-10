@@ -47,8 +47,13 @@ public abstract class AbstractModule
             for (final Future<String> threadModuleSay : futureOfThreads)
                 logger.info(threadModuleSay.get());
             logger.info("All " + threadList.size() + " " + moduleName + "s took " + took / 1000000 + "ms to finish. at load stage " + loadStage.name());
-        } catch (InterruptedException | ExecutionException e) {
-            logger.error("Something really bad happened on " + moduleName + " at load stage "+ loadStage.name());
+        } catch (InterruptedException e) {
+            // Флаг прерывания нужно вернуть: иначе вызывающий код (стадия загрузки)
+            // не узнает, что поток был прерван.
+            Thread.currentThread().interrupt();
+            logger.error("Module " + moduleName + " was interrupted at load stage " + loadStage.name());
+        } catch (ExecutionException e) {
+            logger.error("Something really bad happened on " + moduleName + " at load stage " + loadStage.name());
             e.printStackTrace();
         } finally {
             // Раньше пул не закрывался: на каждый stage создавался новый набор потоков,

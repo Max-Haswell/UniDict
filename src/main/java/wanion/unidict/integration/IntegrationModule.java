@@ -10,6 +10,7 @@ package wanion.unidict.integration;
 
 import cpw.mods.fml.common.Loader;
 import net.minecraftforge.common.config.Configuration;
+import wanion.unidict.UniDict;
 import wanion.unidict.common.Reference;
 import wanion.unidict.module.AbstractModule;
 
@@ -33,6 +34,7 @@ import static wanion.unidict.common.Reference.SLASH;
 public final class IntegrationModule extends AbstractModule
 {
     private static final List<Class<? extends AbstractIntegrationThread>> MOD_INTEGRATIONS = new ArrayList<>();
+    private static boolean initialized = false;
     private static final String integrations = "Integrations";
 
     public IntegrationModule()
@@ -46,8 +48,13 @@ public final class IntegrationModule extends AbstractModule
      */
     public static void registerIntegration(@Nonnull final Class<? extends AbstractIntegrationThread> integrationClass)
     {
-        if (!MOD_INTEGRATIONS.contains(integrationClass))
-            MOD_INTEGRATIONS.add(integrationClass);
+        if (MOD_INTEGRATIONS.contains(integrationClass))
+            return;
+        MOD_INTEGRATIONS.add(integrationClass);
+        // Модуль собирает список интеграций один раз, поэтому регистрация после init()
+        // уже не попадёт в работу — об этом лучше сказать вслух.
+        if (initialized && UniDict.getLogger() != null)
+            UniDict.getLogger().warn("Integration " + integrationClass.getName() + " registered after the integration module started; it will not run this session.");
     }
 
     /**
@@ -116,6 +123,7 @@ public final class IntegrationModule extends AbstractModule
         manager.add(ReflectiveIntegration.class);
 
         MOD_INTEGRATIONS.forEach(manager::add);
+        initialized = true;
 
         if (config.hasChanged())
             config.save();

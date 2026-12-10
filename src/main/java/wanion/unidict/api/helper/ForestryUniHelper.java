@@ -24,6 +24,7 @@ import wanion.unidict.resource.Resource;
 import wanion.unidict.resource.UniResourceContainer;
 
 import javax.annotation.Nonnull;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +32,10 @@ import java.util.Set;
 public final class ForestryUniHelper
 {
     private static final Set<ICarpenterRecipe> carpenterRecipes = Util.getField(CarpenterRecipeManager.class, "recipes", null, Set.class);
+    // Имена уже зарегистрированных кратов: GameRegistry.registerItem с тем же именем
+    // второй раз бросает исключение (например, если интеграция и сторонний мод
+    // вызывают createCrates() с одним и тем же kind).
+    private static final Set<String> registeredCrates = new HashSet<>();
 
     private ForestryUniHelper() {}
 
@@ -55,7 +60,10 @@ public final class ForestryUniHelper
         for (final UniResourceContainer container : crates.keySet()) {
             final ItemCrated crate = crates.get(container);
             crate.setUnlocalizedName(WordUtils.capitalize(container.name));
-            GameRegistry.registerItem(crate, crate.getUnlocalizedName().replaceFirst("^item\\.", "crated"));
+            final String registryName = crate.getUnlocalizedName().replaceFirst("^item\\.", "crated");
+            if (!registeredCrates.add(registryName))
+                continue;
+            GameRegistry.registerItem(crate, registryName);
             PluginStorage.registerCrate(crate);
             carpenterRecipes.add(new CarpenterRecipe(5, Fluids.WATER.getFluid(100), null, new ShapedRecipeCustom(new ItemStack(crate), "III", "III", "III", 'I', container.name)));
             carpenterRecipes.add(new CarpenterRecipe(5, null, null, new ShapedRecipeCustom(container.getMainEntry(9), "C  ", "   ", "   ", 'C', crate.getItemStack())));
