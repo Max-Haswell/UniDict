@@ -32,6 +32,17 @@
 | 17 | `plugin/crafttweaker/...` | Дублирующийся импорт `TIntHashSet`, неиспользуемые `LinkedHashSet`/`Set` | Импорты почищены |
 | 18 | `integration/HydraulicraftIntegration` | `inputArray[0]` без проверки длины, `(ItemStack) ((List) input).get(0)` и `(ItemStack) input` без `instanceof`, `uniOreDictionary.getName(input)` мог вернуть `null` и стать входом рецепта | Хелперы `mainStackOfInput`/`oreNameOrDefaultInput`, пустой вход пропускается, не-`ItemStack` значения передаются как есть |
 
+## Третий проход (интеграции, правка чужих конфигов, resource/helper)
+
+| № | Файл | Проблема | Как исправлено |
+|---:|---|---|---|
+| 20 | `UniOreDictionary` | `get(ItemStack)` брал `stackToId.get(id).get(0)` без проверок: пустой список id (после правок OreDict) — `IndexOutOfBoundsException`, отсутствующий id — `null` из `idToStack` и NPE у вызывающего | Проверка `thingId != 0`, пустого/отсутствующего списка id; дальше — общий `get(Integer)` с проверкой границ |
+| 21 | `modconfig/AbstractModConfigThread` | `getPreferredMods()` строил массив по индексам `TObjectIntMap`: при дубле в `S:ownerOfEveryThing` (карта хранит последний индекс) появлялись дыры, и `null` уходил прямо в `ore_dict_priority` NuclearCraft | Список пар «modId → индекс» сортируется по индексу и упаковывается без дыр |
+| 22 | `helper/ResourceHelper` | `UniDict.getAPI()` кэшировался в конструкторе (мог быть `null`, если хелпер создали до регистрации зависимостей), `getChild(kind)`/`getEntries()` без проверок → NPE в `prepare()` | API берётся в момент вызова, при недоступности — предупреждение в лог; null-контейнеры и пустые списки пропускаются |
+| 23 | `integration/ForestryIntegration` | `MetaItem.get(getRaw(name))` без проверки: отсутствующий предмет давал `0` в списке удаления, а `new ItemStack(null)` в `bronzeThings()` — NPE; плюс отсутствие скобок у `if` скрывало, что `createCratesDefault()` выполняется всегда | Хелперы `addCrate`/`addBronzeRepairRecipe` с проверкой реестра, явные скобки, null-проверка контейнера бронзы |
+| 24 | `integration/MekanismIntegration` | Дублирующиеся импорты `TIntSet` и `TIntHashSet` (остались после чистки №17) | Импорты приведены в порядок |
+| 25 | `common/SpecificEntryItemStackComparator` | Разбор `specificEntrySorting.json` ждал строгий порядок полей `entryName` → `modIdPriorityList`: при другом порядке или лишнем поле запись молча игнорировалась | Разбор идёт по именам полей, неизвестные пропускаются через `skipValue()`, запись добавляется, если найдены оба поля |
+
 ## Регрессии, найденные уже в релизах
 
 | № | Версия | Проблема | Как исправлено |
@@ -51,6 +62,8 @@
 | `new TIntHashSet(n, 1)` в интеграциях | Второй аргумент — load factor; trove допускает `1.0`, поведение корректное (просто не расширяется заранее) |
 | `common/Dependencies` — `IdentityHashMap` без синхронизации | Экземпляры создаются до запуска потоков интеграций (в `Manager.getInstances`), гонок в текущем порядке загрузки нет |
 | `AbstractIntegrationThread` — `resourceHandler` из конструктора | Интеграции штатно работают на `POST_INIT`; при `LOAD_COMPLETE` поле было бы `null`, но таких интеграций в моде нет |
+| `UniResourceContainer.updateEntries` — `keepOneEntry`/`autoHideInNEI` только при `sort == true` | Так было и в оригинале: скрытие и удаление дублей применяются к ресурсам из `metalsToUnify` (их контейнеры делятся с клонами и получают `sort = true`) и к `customUnifiedResources`; менять это — менять поведение мода по умолчанию |
+| `ResourceHandler.keepOneEntryBlackSet` — `HashSet<ItemStack>` (сравнение по ссылке) | В набор попадают те же экземпляры, что лежат в списках OreDict (компараторы получают элементы этих списков), поэтому `contains` работает; переход на хеши изменил бы контракт `addToKeepOneEntryModBlackSet` |
 
 ## Что осталось непокрытым
 
