@@ -76,7 +76,11 @@ final class ReflectionUnifier
         } catch (NoSuchFieldException e) {
             UniDict.getLogger().debug("[UniDict] " + className + " has no field \"" + fieldName + "\", skipping.");
             return 0;
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            // Throwable, а не Exception: чтение статического поля запускает инициализацию
+            // класса чужого мода, а она может упасть с NoClassDefFoundError/
+            // ExceptionInInitializerError (нет зависимости). Это не должно ронять
+            // поток интеграции целиком.
             UniDict.getLogger().error("[UniDict] Couldn't unify " + className + "." + fieldName + ": " + e);
             return 0;
         }
@@ -113,7 +117,7 @@ final class ReflectionUnifier
                 }
             }
             UniDict.getLogger().debug("[UniDict] " + className + " has no field \"" + fieldName + "\".");
-        } catch (Exception e) {
+        } catch (Throwable e) {
             UniDict.getLogger().error("[UniDict] Couldn't unify " + className + "." + getterName + "()." + fieldName + ": " + e);
         }
         return 0;

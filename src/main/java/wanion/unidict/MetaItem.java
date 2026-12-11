@@ -51,9 +51,24 @@ public final class MetaItem
         return id > 0 ? id | 65536 : 0;
     }
 
+    /**
+     * Обратное преобразование ключа в {@link ItemStack}.
+     *
+     * <p>Ключ кодируется как {@code id | ((damage + 1) << 16)}; для
+     * {@code WILDCARD_VALUE} старшие биты нулевые. Раньше здесь было
+     * {@code key ^ (key & 65536)} (снимался только бит 16) и {@code key >> 16}
+     * без вычитания единицы: для любого предмета с meta &gt; 0 получался чужой id
+     * (часто {@code null} в реестре) и сдвинутая meta, а размер стека был 0.</p>
+     */
     public static ItemStack toItemStack(final int metaItemKey)
     {
-        return metaItemKey > 0 ? new ItemStack(itemRegistry.getRaw(metaItemKey ^ (metaItemKey & 65536)), 0, metaItemKey >> 16) : null;
+        if (metaItemKey <= 0)
+            return null;
+        final Item item = itemRegistry.getRaw(metaItemKey & 0xFFFF);
+        if (item == null)
+            return null;
+        final int encodedDamage = metaItemKey >>> 16;
+        return new ItemStack(item, 1, encodedDamage == 0 ? OreDictionary.WILDCARD_VALUE : encodedDamage - 1);
     }
 
     public static int getCumulative(final Object[] objects, final ResourceHandler resourceHandler)
@@ -62,8 +77,13 @@ public final class MetaItem
         for (final Object object : objects)
             if (object instanceof ItemStack)
                 cumulativeKey += get(resourceHandler.getMainItemStack((ItemStack) object));
-            else if (object instanceof List && !((List) object).isEmpty())
-                cumulativeKey += get((ItemStack) ((List) object).get(0));
+            else if (object instanceof List && !((List) object).isEmpty()) {
+                // В списке входа не всегда ItemStack: бывают имена OreDict, null и
+                // смешанные списки. Раньше это был ClassCastException/NPE.
+                final Object first = ((List) object).get(0);
+                if (first instanceof ItemStack)
+                    cumulativeKey += get((ItemStack) first);
+            }
         return cumulativeKey;
     }
 
@@ -116,9 +136,11 @@ public final class MetaItem
             if (object instanceof ItemStack) {
                 if ((bufKey = get(resourceHandler.getMainItemStack((ItemStack) object))) > 0)
                     keys.add(bufKey);
-            } else if (object instanceof List && !((List) object).isEmpty())
-                if ((bufKey = get(((ItemStack) ((List) object).get(0)))) > 0)
+            } else if (object instanceof List && !((List) object).isEmpty()) {
+                final Object first = ((List) object).get(0);
+                if (first instanceof ItemStack && (bufKey = get((ItemStack) first)) > 0)
                     keys.add(bufKey);
+            }
         return keys;
     }
 
