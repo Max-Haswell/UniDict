@@ -101,7 +101,15 @@ public final class RecipeHelper
 
     public static void singleWayCompressionRecipe(@Nonnull final List<Resource> smallerAndBiggerResources, final int smaller, final int bigger)
     {
-        smallerAndBiggerResources.forEach(r -> recipes.add(new ShapedOreRecipe(r.getChild(bigger).getMainEntry(), "SSS", "SSS", "SSS", 'S', r.getChild(smaller).name)));
+        for (final Resource resource : smallerAndBiggerResources) {
+            // У ресурса может не быть нужного kind'а (например, только слиток без
+            // блока) — раньше это был NPE и обрыв всей регистрации рецептов.
+            final UniResourceContainer smallerContainer = resource.getChild(smaller);
+            final UniResourceContainer biggerContainer = resource.getChild(bigger);
+            if (smallerContainer == null || biggerContainer == null)
+                continue;
+            recipes.add(new ShapedOreRecipe(biggerContainer.getMainEntry(), "SSS", "SSS", "SSS", 'S', smallerContainer.name));
+        }
     }
 
     public static void resourcesToCompressionRecipes(@Nonnull final Collection<Resource> resources, final int... smallerToBigger)

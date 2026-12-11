@@ -25,6 +25,11 @@ public final class TConUniHelper
     public static void removeCast(@Nonnull final ItemStack removeTarget)
     {
         final int targetHash = MetaItem.get(removeTarget);
+        // hash == 0 — невалидный стек. Раньше он совпадал с пустой формой
+        // (castingRecipe.cast == null → MetaItem.get(null) == 0), и метод
+        // вычищал все рецепты без формы.
+        if (targetHash == 0)
+            return;
         for (Iterator<CastingRecipe> castingRecipeIterator = TConstructRegistry.getTableCasting().getCastingRecipes().iterator(); castingRecipeIterator.hasNext(); )
         {
             final CastingRecipe castingRecipe = castingRecipeIterator.next();
