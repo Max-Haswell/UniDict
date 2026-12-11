@@ -40,7 +40,9 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
                 resourceHelper.prepare(chunk);
             if (dust > 0)
                 resourceHelper.prepare(dust);
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            UniDict.getLogger().error(threadName + "couldn't prepare the ore/chunk/dust resources: " + e, e);
+        }
     }
 
     @Override
@@ -61,7 +63,7 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
             final IFluidRecipe fluidRecipe = fluidRecipeIterator.next();
             if (!(fluidRecipe instanceof FluidShapelessOreRecipe))
                 continue;
-            final ItemStack correctOutput = resourceHandler.getMainItemStack(fluidRecipe.getRecipeOutput());
+            ItemStack correctOutput = resourceHandler.getMainItemStack(fluidRecipe.getRecipeOutput());
             final Object[] inputArray = fluidRecipe.getInputItems();
             // inputArray может быть пустым, а элемент — не ItemStack: раньше это давало
             // ArrayIndexOutOfBounds / ClassCastException и роняло всю интеграцию.
@@ -70,10 +72,13 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
             final Object input = inputArray[0];
             final long inputKind = resourceHelper.get(input);
             final long outputKind = resourceHelper.get(correctOutput);
+            // getMainItemStack() возвращает ИСХОДНЫЙ стек, если предмет не ресурсный:
+            // менять ему stackSize нельзя — этот объект может быть общим для других рецептов.
+            // И у рецепта может не быть выхода вовсе — тогда раньше был NPE и патч пропускался.
             if (inputKind == ore && outputKind == chunk)
-                correctOutput.stackSize = 1;
+                correctOutput = copyWithSize(correctOutput, 1);
             else if (inputKind == chunk && outputKind == dust)
-                correctOutput.stackSize = 2;
+                correctOutput = copyWithSize(correctOutput, 2);
             final Object newInput = onlyOutputItemStack ? mainStackOfInput(input) : oreNameOrDefaultInput(input);
             if (newInput == null)
                 continue;
@@ -81,6 +86,18 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
             fluidRecipeIterator.remove();
         }
         hydrauliCraftRecipeList.addAll(newRecipes);
+    }
+
+    /**
+     * Копия стека с нужным размером; исходный объект рецепта не изменяется.
+     */
+    private static ItemStack copyWithSize(final ItemStack itemStack, final int size)
+    {
+        if (itemStack == null)
+            return null;
+        final ItemStack copy = itemStack.copy();
+        copy.stackSize = size;
+        return copy;
     }
 
     /**

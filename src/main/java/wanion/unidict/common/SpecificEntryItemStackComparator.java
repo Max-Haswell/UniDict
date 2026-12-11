@@ -105,8 +105,9 @@ public final class SpecificEntryItemStackComparator implements Comparator<ItemSt
                 jsonReader.endArray();
             }
         } catch (Throwable e) {
-            UniDict.getLogger().error("UniDict couldn't read the specificEntrySorting.json file.");
-            e.printStackTrace();
+            // Раньше причина (битый JSON, неверный порядок полей) уходила в stderr:
+            // в логе оставалась одна строка без деталей.
+            UniDict.getLogger().error("UniDict couldn't read the specificEntrySorting.json file.", e);
         }
     }
 

@@ -16,6 +16,7 @@ import wanion.unidict.common.Instantiator;
 import javax.annotation.Nonnull;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -44,17 +45,24 @@ public abstract class AbstractModule
             final long initialTime = System.nanoTime();
             final List<Future<String>> futureOfThreads = moduleThreadExecutor.invokeAll(threadList);
             final long took = System.nanoTime() - initialTime;
-            for (final Future<String> threadModuleSay : futureOfThreads)
-                logger.info(threadModuleSay.get());
+            // Раньше ExecutionException от первого упавшего треда вылетал из цикла:
+            // сообщения остальных модулей этой стадии терялись. Теперь ошибка
+            // обрабатывается по каждому Future отдельно.
+            for (final Future<String> threadModuleSay : futureOfThreads) {
+                try {
+                    logger.info(threadModuleSay.get());
+                } catch (ExecutionException e) {
+                    logger.error("Something really bad happened on " + moduleName + " at load stage " + loadStage.name(), e.getCause() != null ? e.getCause() : e);
+                } catch (CancellationException e) {
+                    logger.error("A " + moduleName + " thread was cancelled at load stage " + loadStage.name());
+                }
+            }
             logger.info("All " + threadList.size() + " " + moduleName + "s took " + took / 1000000 + "ms to finish. at load stage " + loadStage.name());
         } catch (InterruptedException e) {
             // Флаг прерывания нужно вернуть: иначе вызывающий код (стадия загрузки)
             // не узнает, что поток был прерван.
             Thread.currentThread().interrupt();
             logger.error("Module " + moduleName + " was interrupted at load stage " + loadStage.name());
-        } catch (ExecutionException e) {
-            logger.error("Something really bad happened on " + moduleName + " at load stage " + loadStage.name());
-            e.printStackTrace();
         } finally {
             // Раньше пул не закрывался: на каждый stage создавался новый набор потоков,
             // и они висели до выхода из игры (по 2 модуля × 4 стадии загрузки).
@@ -99,7 +107,7 @@ public abstract class AbstractModule
                 try {
                     abstractModuleThreads.add(instantiator.instantiate(t));
                 } catch (InstantiationException | IllegalAccessException e) {
-                    e.printStackTrace();
+                    UniDict.getLogger().error("UniDict couldn't create the module thread " + t.getName(), e);
                 }
             });
             return abstractModuleThreads;

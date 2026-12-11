@@ -86,6 +86,15 @@
 | 42 | `resource/UniResourceHandler` (запись файлов) | Дампы, `jsonFormatGuide.txt` и `kindDebugLog.txt` писались через `FileWriter` — в платформенной кодировке, и на Windows с cp1251 названия предметов превращались в «кракозябры». Ошибки записи шли в `printStackTrace()` мимо лога | Все четыре места пишутся в UTF-8 (`OutputStreamWriter` + `FileOutputStream`), ошибки — `UniDict.getLogger().error(...)` |
 | 43 | `common/Util.setField` | Ошибки рефлексии гасились `printStackTrace()`: если мод менял тип поля (например, `ore_dict_priority` из `String[]` в `boolean`) или поле становилось `final`, правка конфига молча не применялась, и в `latest.log` не было ни строчки | Метод возвращает `boolean`, при ошибке пишет в лог мод предупреждение с именем класса, поля и типом переданного значения |
 
+## Девятый проход (интеграции TE/Hydraulicraft, компаратор entry, модули)
+
+| № | Файл | Проблема | Как исправлено |
+|---:|---|---|---|
+| 44 | `common/Util.getField` | Ошибка чтения поля (нет поля, другой тип, `null` вместо инстанса у нестатического поля) гасилась `printStackTrace()` и возвращала `null`: интеграция молча пропускала свой патч, а в `latest.log` не было ни строки | Причина пишется в лог мода с именем класса, поля и ожидаемого типа (fallback — печать, если лог ещё не создан) |
+| 45 | `integration/TEIntegration`, `integration/HydraulicraftIntegration`, `integration/CraftingIntegration`, `common/SpecificEntryItemStackComparator` | 10 `e.printStackTrace()` в патчах рецептов и в чтении `specificEntrySorting.json`: ошибка на стороне TE/Hydraulicraft (изменился конструктор рецепта, битый JSON) видна только в stderr, а в `latest.log` — ничего; в `CraftingIntegration` ошибка печаталась дважды (лог + стек в stderr) | Все места переведены на `UniDict.getLogger()` с контекстом («конструктор рецепта изменился — патч пропущен», «не удалось прочитать поле» и т.п.); причина прикладывается как `Throwable` |
+| 46 | `integration/HydraulicraftIntegration` | `correctOutput.stackSize = 1/2` мутировал стек напрямую. `getMainItemStack` возвращает **исходный** объект, если предмет не ресурсный (общий для других рецептов) — размер мог «поехать» и в чужих рецептах; при отсутствии выхода был NPE и вся интеграция Hydraulicraft пропускалась | Размер выставляется на **копии** (`copyWithSize`); `null`-выход не мутируется |
+| 47 | `module/AbstractModule` | `Future.get()` вызывался в общем `try`: `ExecutionException` от первого упавшего треда вылетал из цикла — сообщения остальных модулей стадии терялись, хотя их работа уже выполнена. Плюс `printStackTrace()` в `Manager.getInstances` | Ошибка обрабатывается по каждому `Future` отдельно (`ExecutionException` с `getCause()`, `CancellationException`), остальные результаты логируются; создание модульного треда пишет в лог мода |
+
 ## Регрессии, найденные уже в релизах
 
 | № | Версия | Проблема | Как исправлено |

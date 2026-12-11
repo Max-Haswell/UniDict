@@ -50,7 +50,9 @@ final class TEIntegration extends AbstractIntegrationThread
         try {
             redstoneFurnaceRecipeConstructor = FurnaceManager.RecipeFurnace.class.getDeclaredConstructor(ItemStack.class, ItemStack.class, int.class);
             redstoneFurnaceRecipeConstructor.setAccessible(true);
-        } catch (NoSuchMethodException e) { e.printStackTrace(); }
+        } catch (NoSuchMethodException e) {
+            UniDict.getLogger().warn(threadName + "recipe constructor changed, the manager patch is skipped: " + e);
+        }
         if (redstoneFurnaceRecipeConstructor == null)
             return;
         for (FurnaceManager.ComparableItemStackFurnace recipeMapKey : recipeMap.keySet()) {
@@ -61,7 +63,7 @@ final class TEIntegration extends AbstractIntegrationThread
             try {
                 recipeMap.put(recipeMapKey, redstoneFurnaceRecipeConstructor.newInstance(redstoneFurnaceRecipe.getInput(), correctOutput, redstoneFurnaceRecipe.getEnergy()));
             } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
-                e.printStackTrace();
+                UniDict.getLogger().warn(threadName + "couldn't rebuild a recipe, it is left as is: " + e);
             }
         }
     }
@@ -75,7 +77,9 @@ final class TEIntegration extends AbstractIntegrationThread
         try {
             pulverizerRecipeConstructor = PulverizerManager.RecipePulverizer.class.getDeclaredConstructor(ItemStack.class, ItemStack.class, ItemStack.class, int.class, int.class);
             pulverizerRecipeConstructor.setAccessible(true);
-        } catch (NoSuchMethodException e) { e.printStackTrace(); }
+        } catch (NoSuchMethodException e) {
+            UniDict.getLogger().warn(threadName + "recipe constructor changed, the manager patch is skipped: " + e);
+        }
         if (pulverizerRecipeConstructor == null)
             return;
         for (PulverizerManager.ComparableItemStackPulverizer recipeMapKey : recipeMap.keySet()) {
@@ -87,7 +91,7 @@ final class TEIntegration extends AbstractIntegrationThread
             try {
                 recipeMap.put(recipeMapKey, pulverizerRecipeConstructor.newInstance(pulverizerRecipe.getInput(), correctOutput, correctSecondaryOutput, pulverizerRecipe.getSecondaryOutputChance(), pulverizerRecipe.getEnergy()));
             } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
-                e.printStackTrace();
+                UniDict.getLogger().warn(threadName + "couldn't rebuild a recipe, it is left as is: " + e);
             }
         }
     }
@@ -101,7 +105,9 @@ final class TEIntegration extends AbstractIntegrationThread
         try {
             smelterRecipeConstructor = SmelterManager.RecipeSmelter.class.getDeclaredConstructor(ItemStack.class, ItemStack.class, ItemStack.class, ItemStack.class, int.class, int.class);
             smelterRecipeConstructor.setAccessible(true);
-        } catch (NoSuchMethodException e) { e.printStackTrace(); }
+        } catch (NoSuchMethodException e) {
+            UniDict.getLogger().warn(threadName + "recipe constructor changed, the manager patch is skipped: " + e);
+        }
         if (smelterRecipeConstructor == null)
             return;
         for (final List<SmelterManager.ComparableItemStackSmelter> recipeMapKey : recipeMap.keySet()) {
@@ -113,7 +119,7 @@ final class TEIntegration extends AbstractIntegrationThread
             try {
                 recipeMap.put(recipeMapKey, smelterRecipeConstructor.newInstance(smelterRecipe.getPrimaryInput(), smelterRecipe.getSecondaryInput(), correctOutput, correctSecondaryOutput, smelterRecipe.getSecondaryOutputChance(), smelterRecipe.getEnergy()));
             } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
-                e.printStackTrace();
+                UniDict.getLogger().warn(threadName + "couldn't rebuild a recipe, it is left as is: " + e);
             }
         }
     }

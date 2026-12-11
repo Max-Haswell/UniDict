@@ -57,12 +57,25 @@ public final class Util
     } : null;
 
     @SuppressWarnings("unchecked")
+    /**
+     * Читает поле через рефлексию. Ошибка (нет поля, другой тип, {@code null} у статического
+     * поля вместо инстанса) раньше гасилась {@code printStackTrace()} — интеграция молча
+     * пропускала свой патч, и в {@code latest.log} не было ни строчки. Теперь причина
+     * пишется в лог мода.
+     */
     public static <T, E extends T> E getField(Class clas, String name, Object instance, Class<T> expectedClass) {
         try {
             final Field field = clas.getDeclaredField(name);
             field.setAccessible(true);
             return (E) expectedClass.cast(field.get(instance));
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            final String message = "UniDict couldn't read the field " + clas.getName() + '.' + name
+                    + " as " + expectedClass.getName();
+            if (UniDict.getLogger() != null)
+                UniDict.getLogger().warn(message, e);
+            else
+                e.printStackTrace();
+        }
         return null;
     }
 
