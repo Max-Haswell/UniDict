@@ -164,33 +164,61 @@ public final class MekanismRecipeResearcher implements IRecipeResearcher<IRecipe
     @SuppressWarnings("unchecked")
     private static List<Object> shapelessIngredients(@Nonnull final IRecipe recipe)
     {
-        try {
-            final Field inputField = recipe.getClass().getDeclaredField("input");
-            inputField.setAccessible(true);
-            final Object input = inputField.get(recipe);
-            if (input instanceof List)
-                return (List<Object>) input;
-            if (input instanceof Object[])
-                return new ArrayList<>(java.util.Arrays.asList((Object[]) input));
-        } catch (Exception e) {
-            UniDict.getLogger().error("MekanismRecipeResearcher: couldn't read shapeless input of " + recipe.getClass().getName());
-        }
+        final Object input = readInput(recipe);
+        if (input instanceof List)
+            return (List<Object>) input;
+        if (input instanceof Object[])
+            return new ArrayList<>(java.util.Arrays.asList((Object[]) input));
         return Collections.emptyList();
     }
 
     @Nonnull
     private static Object[] shapedInput(@Nonnull final IRecipe recipe)
     {
+        final Object input = readInput(recipe);
+        return input instanceof Object[] ? (Object[]) input : new Object[0];
+    }
+
+    /**
+     * Читает поле {@code input} рецепта Mekanism.
+     *
+     * <p>Раньше использовался {@code getClass().getDeclaredField("input")} — только
+     * собственное поле класса. У наследников (в том числе сторонних рецептов на базе
+     * Mekanism) поле лежит в суперклассе, и рецепт молча не обрабатывался. Плюс ошибка
+     * писалась в лог на КАЖДЫЙ рецепт — при сотнях рецептов это спам.</p>
+     */
+    private static Object readInput(@Nonnull final IRecipe recipe)
+    {
+        final Class<?> recipeClass = recipe.getClass();
         try {
-            final Field inputField = recipe.getClass().getDeclaredField("input");
-            inputField.setAccessible(true);
-            final Object input = inputField.get(recipe);
-            if (input instanceof Object[])
-                return (Object[]) input;
+            for (Class<?> clazz = recipeClass; clazz != null && clazz != Object.class; clazz = clazz.getSuperclass()) {
+                try {
+                    final Field inputField = clazz.getDeclaredField("input");
+                    inputField.setAccessible(true);
+                    return inputField.get(recipe);
+                } catch (NoSuchFieldException ignored) {
+                }
+            }
         } catch (Exception e) {
-            UniDict.getLogger().error("MekanismRecipeResearcher: couldn't read shaped input of " + recipe.getClass().getName());
+            logOnce(recipeClass, e);
+            return null;
         }
-        return new Object[0];
+        logOnce(recipeClass, null);
+        return null;
+    }
+
+    private static final java.util.Set<String> LOGGED_CLASSES = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    private static void logOnce(@Nonnull final Class<?> recipeClass, final Throwable throwable)
+    {
+        if (!LOGGED_CLASSES.add(recipeClass.getName()))
+            return;
+        if (UniDict.getLogger() == null)
+            return;
+        if (throwable != null)
+            UniDict.getLogger().error("MekanismRecipeResearcher: couldn't read the \"input\" field of " + recipeClass.getName(), throwable);
+        else
+            UniDict.getLogger().debug("MekanismRecipeResearcher: " + recipeClass.getName() + " has no \"input\" field, skipping.");
     }
 
     private static Class<?> classOrNull(@Nonnull final String className)

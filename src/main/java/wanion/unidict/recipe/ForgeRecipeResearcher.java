@@ -18,6 +18,7 @@ import net.minecraftforge.oredict.ShapelessOreRecipe;
 import wanion.unidict.MetaItem;
 import wanion.unidict.UniDict;
 import wanion.unidict.UniOreDictionary;
+import wanion.unidict.common.Util;
 import wanion.unidict.helper.RecipeHelper;
 import wanion.unidict.resource.ResourceHandler;
 
@@ -70,14 +71,53 @@ public final class ForgeRecipeResearcher implements IRecipeResearcher<ShapedOreR
     @Nonnull
     public ShapedOreRecipe getNewShapedRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
-        final Object[] recipeInputs = ((ShapedOreRecipe) recipe).getInput();
+        final ShapedOreRecipe shapedRecipe = (ShapedOreRecipe) recipe;
+        final Object[] recipeInputs = shapedRecipe.getInput();
         final Object[] newRecipeInputs = new Object[9];
-        for (int i = 0; i < 9; i++) {
-            final Object input = i < recipeInputs.length ? recipeInputs[i] : null;
-            final String bufferOreName = input != null ? input instanceof List ? uniOreDictionary.getName(input) : input instanceof ItemStack ? resourceHandler.getContainerName((ItemStack) input) : null : null;
-            newRecipeInputs[i] = input != null ? bufferOreName != null ? bufferOreName : input : null;
+        // input у ShapedOreRecipe лежит построчно (row * width + col). Раньше массив
+        // копировался линейно (i -> i), поэтому неквадратные рецепты транспонировались:
+        // вертикальный рецепт 1x2 превращался в горизонтальный 2x1. Ширину и высоту
+        // берём из приватных полей, они есть в Forge 1.7.10.
+        final Integer width = Util.hasField(ShapedOreRecipe.class, "width") ? Util.getField(ShapedOreRecipe.class, "width", shapedRecipe, Integer.class) : null;
+        final Integer height = Util.hasField(ShapedOreRecipe.class, "height") ? Util.getField(ShapedOreRecipe.class, "height", shapedRecipe, Integer.class) : null;
+        if (width != null && height != null && width * height == recipeInputs.length) {
+            int i = 0;
+            for (int row = 0; row < height; row++)
+                for (int col = 0; col < width && i < recipeInputs.length; col++)
+                    newRecipeInputs[row * 3 + col] = unifyInput(recipeInputs[i++], resourceHandler, uniOreDictionary);
+        } else {
+            for (int i = 0; i < 9; i++)
+                newRecipeInputs[i] = i < recipeInputs.length ? unifyInput(recipeInputs[i], resourceHandler, uniOreDictionary) : null;
         }
-        return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));
+        final ShapedOreRecipe newRecipe = new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));
+        // mirrored = false встречается у рецептов, которые нельзя зеркалить; раньше флаг терялся.
+        if (Util.hasField(ShapedOreRecipe.class, "mirrored")) {
+            final Boolean mirrored = Util.getField(ShapedOreRecipe.class, "mirrored", shapedRecipe, Boolean.class);
+            if (mirrored != null)
+                newRecipe.setMirrored(mirrored);
+        }
+        return newRecipe;
+    }
+
+    /**
+     * Один вход рецепта: OreDict-список заменяется именем записи, предмет — именем
+     * контейнера, всё остальное (в том числе список, который не удалось сопоставить
+     * с OreDict) остаётся как есть. Раньше такие списки выкидывались, и рецепт терял
+     * ингредиент.
+     */
+    private static Object unifyInput(final Object input, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
+    {
+        if (input == null)
+            return null;
+        if (input instanceof List) {
+            final String oreName = uniOreDictionary.getName(input);
+            return oreName != null ? oreName : input;
+        }
+        if (input instanceof ItemStack) {
+            final String containerName = resourceHandler.getContainerName((ItemStack) input);
+            return containerName != null ? containerName : input;
+        }
+        return input;
     }
 
     @SuppressWarnings("unchecked")
@@ -101,15 +141,14 @@ public final class ForgeRecipeResearcher implements IRecipeResearcher<ShapedOreR
     public ShapelessOreRecipe getNewShapelessRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final List<Object> inputs = new ArrayList<>();
-        ((ShapelessOreRecipe) recipe).getInput().forEach(object -> {
-            if (object != null) {
-                final String bufferOreName = object instanceof List ? uniOreDictionary.getName(object) : object instanceof ItemStack ? resourceHandler.getContainerName((ItemStack) object) : null;
-                if (bufferOreName != null)
-                    inputs.add(bufferOreName);
-                else if (object instanceof ItemStack)
-                    inputs.add(object);
-            }
-        });
+        for (final Object object : ((ShapelessOreRecipe) recipe).getInput()) {
+            if (object == null)
+                continue;
+            // Раньше вход, который не удавалось сопоставить с OreDict и который не был
+            // ItemStack (например, собственный List вариантов от мода), просто выкидывался —
+            // рецепт оставался без ингредиента и становился крафтящимся из меньшего набора.
+            inputs.add(unifyInput(object, resourceHandler, uniOreDictionary));
+        }
         return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(inputs.toArray(), resourceHandler));
     }
 
@@ -119,14 +158,9 @@ public final class ForgeRecipeResearcher implements IRecipeResearcher<ShapedOreR
     public ShapelessOreRecipe getNewShapelessFromShapedRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final List<Object> inputs = new ArrayList<>();
-        for (Object object : ((ShapedOreRecipe) recipe).getInput()) {
-            if (object != null) {
-                final String bufferOreName = object instanceof List ? uniOreDictionary.getName(object) : object instanceof ItemStack ? resourceHandler.getContainerName((ItemStack) object) : null;
-                if (bufferOreName != null)
-                    inputs.add(bufferOreName);
-                else if (object instanceof ItemStack)
-                    inputs.add(object);
-            }
+        for (final Object object : ((ShapedOreRecipe) recipe).getInput()) {
+            if (object != null)
+                inputs.add(unifyInput(object, resourceHandler, uniOreDictionary));
         }
         return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(inputs.toArray(), resourceHandler));
     }
