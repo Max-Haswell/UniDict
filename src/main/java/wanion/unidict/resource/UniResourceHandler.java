@@ -112,6 +112,7 @@ public final class UniResourceHandler
      */
     private void customEntries()
     {
+        boolean removed = false;
         for (final String customEntry : Config.userOreDictEntries) {
             if (customEntry == null || customEntry.isEmpty())
                 continue;
@@ -130,10 +131,16 @@ public final class UniResourceHandler
                 for (final Iterator<ItemStack> oreListIterator = oreList.iterator(); oreListIterator.hasNext(); )
                     if (itemStack.isItemEqual(oreListIterator.next())) {
                         oreListIterator.remove();
+                        removed = true;
                         break;
                     }
             }
         }
+        // stackToId после удаления остаётся прежним: OreDictionary.getOreIDs(stack)
+        // продолжал сообщать, что предмет принадлежит записи, из которой его убрали.
+        // rebakeMap() пересобирает stackToId по актуальным idToStack.
+        if (removed)
+            OreDictionary.rebakeMap();
     }
 
     private static ItemStack parseItemStack(final String itemName)
@@ -160,9 +167,19 @@ public final class UniResourceHandler
         final List<String> allTheResourceNames = Collections.synchronizedList(new ArrayList<>());
         final Pattern resourceBlackTagsPattern = Pattern.compile(".*(?i)(Dense|Nether|Dye|Glass|Tiny|Small).*");
         UniOreDictionary.getThoseThatMatches("^ingot").parallelStream().filter(matcher -> !resourceBlackTagsPattern.matcher(matcher.replaceFirst("")).find()).parallel().forEach(matcher -> allTheResourceNames.add(WordUtils.capitalize(matcher.replaceFirst(""))));
+        if (allTheResourceNames.isEmpty()) {
+            // Без единой записи "^ingot" паттерн получался "()$" — он совпадает с КОНЦОМ
+            // любого имени, поэтому каждый OreDict-нейм становился «ресурсом» с kind,
+            // равным полному имени: мусорные ресурсы и лишние рецепты.
+            UniDict.getLogger().warn("UniDict found no \"ingot\" ore dictionary entries, resource unification is skipped.");
+            return;
+        }
+        // Имена ресурсов идут в regex как есть — метасимволы (+, (, [ и т.п.) в имени
+        // записи ломали pattern и роняли init с PatternSyntaxException.
+        final Set<String> uniqueResourceNames = new LinkedHashSet<>(allTheResourceNames);
         final StringBuilder patternBuilder = new StringBuilder("(");
-        for (final Iterator<String> allTheResourceNamesIterator = allTheResourceNames.iterator(); allTheResourceNamesIterator.hasNext(); )
-            patternBuilder.append(allTheResourceNamesIterator.next()).append(allTheResourceNamesIterator.hasNext() ? "|" : ")$");
+        for (final Iterator<String> allTheResourceNamesIterator = uniqueResourceNames.iterator(); allTheResourceNamesIterator.hasNext(); )
+            patternBuilder.append(Pattern.quote(allTheResourceNamesIterator.next())).append(allTheResourceNamesIterator.hasNext() ? "|" : ")$");
         final Map<String, Set<String>> basicResourceMap = new HashMap<>();
         final Set<String> allTheKinds = new LinkedHashSet<>();
         final Set<String> allTheKindsBlackSet = Sets.newHashSet("stair", "bars", "fence", "trapdoor", "stairs", "bucketLiquid", "slab", "crystal", "stick", "orePoor", "oreChargedCertus", "slabNether", "bucketDust", "oreCoralium", "gem", "sapling", "pulp", "item", "stone", "wood", "crop", "bottleLiquid", "quartz", "log", "mana", "chest", "crafter", "material", "leaves", "oreCertus", "crystalSHard", "eternalLife", "blockPrismarine", "door", "bells", "arrow", "itemCompressed", "enlightenedFused", "darkFused", "crystalShard", "food", "hardened");
