@@ -51,7 +51,7 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
         try {
             fixHydrulicraftRecipes(HydraulicRecipes.getCrusherRecipes(), false);
             fixHydrulicraftRecipes(HydraulicRecipes.getWasherRecipes(), true);
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        } catch (Exception e) { UniDict.getLogger().error(threadName + e, e); }
         return threadName + "All this pressure...";
     }
 

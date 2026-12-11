@@ -31,7 +31,7 @@ final class RailcraftIntegration extends AbstractIntegrationThread
     {
         try {
             fixBlastFurnaceRecipes();
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        } catch (Exception e) { UniDict.getLogger().error(threadName + e, e); }
         return threadName + "The things that are made in the explosion chamber had to change.";
     }
 

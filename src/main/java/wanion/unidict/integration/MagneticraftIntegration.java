@@ -29,11 +29,9 @@ final class MagneticraftIntegration extends AbstractIntegrationThread
     @Override
     public String call()
     {
-        try {
-            fixCrusherRecipes();
-            fixGrinderRecipes();
-            fixSifterRecipes();
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        runSafely("fix crusher recipes", this::fixCrusherRecipes);
+        runSafely("fix grinder recipes", this::fixGrinderRecipes);
+        runSafely("fix sifter recipes", this::fixSifterRecipes);
         return threadName + "The world's magnetic poles appear to be inverting.";
     }
 

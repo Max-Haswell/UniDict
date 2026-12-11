@@ -29,7 +29,7 @@ final class ElectricalAgeIntegration extends AbstractIntegrationThread
         try {
             fixElectricalAgeRecipes(elnInstance.maceratorRecipes);
             fixElectricalAgeRecipes(elnInstance.plateMachineRecipes);
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        } catch (Exception e) { UniDict.getLogger().error(threadName + e, e); }
         return threadName + "Where did all this electricity come from?";
     }
 

@@ -27,10 +27,8 @@ final class FSPIntegration extends AbstractIntegrationThread
     @Override
     public String call()
     {
-        try {
-            fixCrucibleRecipes();
-            fixRockCrusherRecipes();
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        runSafely("fix crucible recipes", this::fixCrucibleRecipes);
+        runSafely("fix rock crusher recipes", this::fixRockCrusherRecipes);
         return threadName + "All this steam...";
     }
 

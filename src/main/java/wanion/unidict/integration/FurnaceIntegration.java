@@ -36,7 +36,7 @@ final class FurnaceIntegration extends AbstractIntegrationThread
     {
         try {
             optimizeFurnaceRecipes();
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        } catch (Exception e) { UniDict.getLogger().error(threadName + e, e); }
         return threadName + "Some things that you smelted appear to be different now.";
     }
 

@@ -125,6 +125,10 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
         final List<Object> newInputs = new ArrayList<>();
         for (final Object recipeInput : ((AdvShapelessRecipe) recipe).input) {
             if (recipeInput instanceof List) {
+                // Пустой List в входе рецепта давал IndexOutOfBoundsException,
+                // хотя в остальных методах этого класса проверка есть.
+                if (((List) recipeInput).isEmpty())
+                    continue;
                 final Object input = ((List) recipeInput).get(0);
                 if (input instanceof IRecipeInput) {
                     final List<ItemStack> inputs = ((IRecipeInput) input).getInputs();
@@ -159,6 +163,10 @@ public final class IC2RecipeResearcher implements IRecipeResearcher<AdvRecipe, A
         final List<Object> newInputs = new ArrayList<>();
         for (final Object recipeInput : ((AdvShapelessRecipe) recipe).input) {
             if (recipeInput instanceof List) {
+                // Пустой List в входе рецепта давал IndexOutOfBoundsException,
+                // хотя в остальных методах этого класса проверка есть.
+                if (((List) recipeInput).isEmpty())
+                    continue;
                 final Object input = ((List) recipeInput).get(0);
                 if (input instanceof IRecipeInput) {
                     final List<ItemStack> inputs = ((IRecipeInput) input).getInputs();

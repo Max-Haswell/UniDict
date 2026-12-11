@@ -29,7 +29,7 @@ final class NuclearCraftIntegration extends AbstractIntegrationThread
 		try {
 			fixCrusherRecipes();
 			fixElectricCrusherRecipes();
-		} catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+		} catch (Exception e) { UniDict.getLogger().error(threadName + e, e); }
 		return threadName + "Radioactive.";
 	}
 

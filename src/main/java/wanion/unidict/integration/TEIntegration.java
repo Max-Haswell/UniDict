@@ -33,11 +33,9 @@ final class TEIntegration extends AbstractIntegrationThread
     @Override
     public String call()
     {
-        try {
-            fixRedstoneFurnaceRecipes();
-            fixPulverizerRecipes();
-            fixInductionSmelterRecipes();
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        runSafely("fix redstone furnace recipes", this::fixRedstoneFurnaceRecipes);
+        runSafely("fix pulverizer recipes", this::fixPulverizerRecipes);
+        runSafely("fix induction smelter recipes", this::fixInductionSmelterRecipes);
         return threadName + "The world seems to be more thermally involved.";
     }
 

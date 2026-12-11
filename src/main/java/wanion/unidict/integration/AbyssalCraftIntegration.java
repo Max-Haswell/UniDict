@@ -25,7 +25,7 @@ final class AbyssalCraftIntegration extends AbstractIntegrationThread
     {
         try {
             fixTransmutationRecipes();
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        } catch (Exception e) { UniDict.getLogger().error(threadName + e, e); }
         return threadName + "TransMules Fixes!";
     }
     private void fixTransmutationRecipes()

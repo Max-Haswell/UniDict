@@ -40,12 +40,10 @@ final class IEIntegration extends AbstractIntegrationThread
     @Override
     public String call()
     {
-        try {
-            fixArcFurnaceRecipes();
-            fixBlastFurnaceRecipes();
-            fixCrusherRecipes();
-            fixMetalPressRecipes();
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        runSafely("fix arc furnace recipes", this::fixArcFurnaceRecipes);
+        runSafely("fix blast furnace recipes", this::fixBlastFurnaceRecipes);
+        runSafely("fix crusher recipes", this::fixCrusherRecipes);
+        runSafely("fix metal press recipes", this::fixMetalPressRecipes);
         return threadName + "The world's engineer appears to be more immersive.";
     }
 

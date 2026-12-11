@@ -78,7 +78,7 @@ final class ForestryIntegration extends AbstractIntegrationThread
                 bronzeThings();
             createCratesDefault();
             ForestryUniHelper.registerCratesAndCreateRecipes(uniDictCrates);
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        } catch (Exception e) { UniDict.getLogger().error(threadName + e, e); }
         return threadName + "All these bees... they can hurt, you know?";
     }
 

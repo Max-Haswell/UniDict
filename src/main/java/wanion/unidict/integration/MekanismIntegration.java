@@ -43,7 +43,7 @@ final class MekanismIntegration extends AbstractIntegrationThread
             fixMekanismRecipes(RecipeHandler.Recipe.CRUSHER.get());
             fixMekanismRecipes(RecipeHandler.Recipe.ENRICHMENT_CHAMBER.get());
             fixInfusionMekanismRecipes(RecipeHandler.Recipe.METALLURGIC_INFUSER.get());
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        } catch (Exception e) { UniDict.getLogger().error(threadName + e, e); }
         return threadName + "All the mekanisms were checked.";
     }
 

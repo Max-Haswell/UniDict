@@ -34,11 +34,9 @@ final class FoundryIntegration extends AbstractIntegrationThread
     @Override
     public String call()
     {
-        try {
-            fixAlloyFurnaceRecipes();
-            fixAtomizerRecipes();
-            fixCastingRecipes();
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        runSafely("fix alloy furnace recipes", this::fixAlloyFurnaceRecipes);
+        runSafely("fix atomizer recipes", this::fixAtomizerRecipes);
+        runSafely("fix casting recipes", this::fixCastingRecipes);
         return threadName + "Somethings that are made in casts had to change.";
     }
 

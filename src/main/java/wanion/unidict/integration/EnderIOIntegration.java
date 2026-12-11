@@ -36,11 +36,9 @@ final class EnderIOIntegration extends AbstractIntegrationThread
     @Override
     public String call()
     {
-        try {
-            fixOreDictPreferences();
-            fixAlloySmelterRecipes();
-            fixSagMillRecipes();
-        } catch (Exception e) { UniDict.getLogger().error(threadName + e); }
+        runSafely("fix ore dict preferences", this::fixOreDictPreferences);
+        runSafely("fix alloy smelter recipes", this::fixAlloySmelterRecipes);
+        runSafely("fix sag mill recipes", this::fixSagMillRecipes);
         return threadName + "Some inanimate objects appear to have used ender pearls. They all disappeared, how this is possible?";
     }
 
