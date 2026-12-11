@@ -117,8 +117,9 @@ public class Resource
     {
         if (updated)
             return;
-        else
-            updated = true;
+        // Флаг ставится в конце: раньше ресурс помечался обновлённым до обхода детей,
+        // и исключение на середине (например, в NEI-скрытии) оставляло оставшихся
+        // детей необработанными навсегда — повторный вызов уже ничего не делал.
         for (final TIntIterator childrenIterator = childrenMap.keySet().iterator(); childrenIterator.hasNext(); ) {
             final int kindId = childrenIterator.next();
             if (childrenMap.get(kindId).updateEntries())
@@ -126,6 +127,7 @@ public class Resource
             childrenIterator.remove();
         }
         copies.forEach(Resource::updateEntries);
+        updated = true;
     }
 
     public Collection<UniResourceContainer> getChildrenCollection()

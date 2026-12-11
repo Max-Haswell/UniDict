@@ -9,6 +9,7 @@ package wanion.unidict.resource;
  */
 
 import gnu.trove.set.TIntSet;
+import gnu.trove.set.hash.TIntHashSet;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import wanion.unidict.Config;
@@ -130,8 +131,19 @@ public final class UniResourceContainer
         if (Config.keepOneEntry && Config.keepOneEntryDisableHideFromNEI && !isKeepOneEntryAllowed())
             return;
         final TIntSet neiItemBlackSet = UniResourceHandler.getNEIItemBlackSet();
+        // keepOneEntry() оставляет записи модов из keepOneEntryModBlackList (это и есть
+        // смысл опции). Раньше autoHideInNEI прятал их вместе с остальными: предмет
+        // оставался в OreDict, но игрок его в NEI не видел — опция «оставить» работала
+        // наполовину.
+        final TIntSet keepForMods = new TIntHashSet();
+        if (Config.keepOneEntry && !ResourceHandler.keepOneEntryBlackSet.isEmpty())
+            ResourceHandler.keepOneEntryBlackSet.forEach(itemStack -> {
+                keepForMods.add(MetaItem.get(itemStack));
+                return true;
+            });
         entries.subList(1, entries.size()).forEach(itemStack -> {
-            if (!neiItemBlackSet.contains(MetaItem.get(itemStack)))
+            final int hash = MetaItem.get(itemStack);
+            if (!neiItemBlackSet.contains(hash) && !keepForMods.contains(hash))
                 NEIHelper.hide(itemStack);
         });
     }

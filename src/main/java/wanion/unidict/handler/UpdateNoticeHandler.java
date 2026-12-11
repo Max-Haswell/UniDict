@@ -65,8 +65,14 @@ public final class UpdateNoticeHandler
         final Minecraft minecraft = Minecraft.getMinecraft();
         if (minecraft == null || minecraft.thePlayer == null)
             return; // игрок ещё не в мире — покажем в следующем тике
+        // Сначала готовим сообщение, потом сбрасываем флаг: раньше pendingTag
+        // обнулялся ДО buildMessage/addChatMessage, и исключение (например, выход
+        // из мира в этом же тике) теряло уведомление навсегда.
+        final String page = pendingPage;
+        final IChatComponent message = buildMessage(tag, page);
         pendingTag = null;
-        minecraft.thePlayer.addChatMessage(buildMessage(tag, pendingPage));
+        pendingPage = null;
+        minecraft.thePlayer.addChatMessage(message);
         FMLCommonHandler.instance().bus().unregister(this);
     }
 
