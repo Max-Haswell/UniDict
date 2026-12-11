@@ -49,8 +49,15 @@ public class UniDictAPI implements UniDict.IDependence
         return resourceMap.get(resourceName);
     }
 
+    /**
+     * Ресурсы, у которых есть все перечисленные kind'ы. Без аргументов возвращаются
+     * все ресурсы: раньше {@code getResources()} отдавал пустой список, потому что
+     * пустой набор kind'ов трактовался как «ничего не найдено».
+     */
     public List<Resource> getResources(@Nonnull final String... kinds)
     {
+        if (kinds.length == 0)
+            return new java.util.ArrayList<>(resources);
         return Resource.getResources(resources, kinds);
     }
 
@@ -61,6 +68,8 @@ public class UniDictAPI implements UniDict.IDependence
 
     public List<Resource> getResources(@Nonnull final int... kinds)
     {
+        if (kinds.length == 0)
+            return new java.util.ArrayList<>(resources);
         return Resource.getResources(resources, kinds);
     }
 
@@ -72,7 +81,10 @@ public class UniDictAPI implements UniDict.IDependence
         return Resource.getKindOfName(kindName);
     }
 
-    @Nonnull
+    /**
+     * Обработчик ресурсов. {@code null} после завершения загрузки мира:
+     * на этом этапе UniDict освобождает зависимости, и API перестаёт отдавать данные.
+     */
     public ResourceHandler getResourceHandler()
     {
         return UniDict.getResourceHandler();
@@ -136,7 +148,17 @@ public class UniDictAPI implements UniDict.IDependence
      */
     public static void addItemStackToBlackList(@Nonnull final ItemStack itemStack)
     {
-        if (itemStack != null)
-            Config.itemStacksToIgnore.add(itemStack);
+        if (itemStack == null)
+            return;
+        Config.itemStacksToIgnore.add(itemStack);
+        // Раньше запись только дописывалась в конфиг, а набор игнорируемых
+        // строился один раз при инициализации — поздний вызов (скрипт, другой мод)
+        // не работал. contains() важен: getResourceHandler() создал бы обработчик
+        // досрочно (до сбора ресурсов), и он закэшировался бы пустым.
+        if (UniDict.getDependencies().contains(ResourceHandler.class)) {
+            final ResourceHandler resourceHandler = UniDict.getResourceHandler();
+            if (resourceHandler != null)
+                resourceHandler.addItemStackToIgnore(itemStack);
+        }
     }
 }

@@ -29,6 +29,9 @@ public final class ResourceHandler implements IDependence
     static final Set<ItemStack> keepOneEntryBlackSet = new HashSet<>();
     public final Collection<Resource> resources;
     private final TIntObjectMap<UniAttributes> individualStackAttributes = new TIntObjectHashMap<>();
+    // Хранится в поле, а не в локальной переменной populateIndividualStackAttributes():
+    // чёрный список должен пополняться и после инициализации (см. addItemStackToIgnore).
+    private final TIntSet itemStackToIgnoreHashSet = new TIntHashSet();
     private final Map<String, UniResourceContainer> containerMap = new THashMap<>();
     private final Map<String, Resource> resourceMap;
 
@@ -136,9 +139,25 @@ public final class ResourceHandler implements IDependence
         return Resource.getResources(resources, kinds);
     }
 
+    /**
+     * Добавляет предмет в чёрный список уже работающего обработчика: он перестаёт
+     * участвовать в унификации. Раньше {@code UniDictAPI.addItemStackToBlackList}
+     * только дописывал запись в конфиг, а набор игнорируемых строился один раз при
+     * инициализации — вызов из скрипта или другого мода после загрузки не делал ничего.
+     */
+    public void addItemStackToIgnore(@Nonnull final ItemStack itemStack)
+    {
+        if (itemStack == null)
+            return;
+        final int hash = MetaItem.get(itemStack);
+        if (hash == 0)
+            return;
+        itemStackToIgnoreHashSet.add(hash);
+        individualStackAttributes.remove(hash);
+    }
+
     void populateIndividualStackAttributes()
     {
-        final TIntSet itemStackToIgnoreHashSet = new TIntHashSet();
         Util.stringListToItemStackList(Config.itemStacksNamesToIgnore).forEach(itemStack -> itemStackToIgnoreHashSet.add(MetaItem.get(itemStack)));
         Config.itemStacksToIgnore.forEach(itemStack -> itemStackToIgnoreHashSet.add(MetaItem.get(itemStack)));
         resources.forEach(resource -> resource.getChildrenMap().forEachValue(container -> {
