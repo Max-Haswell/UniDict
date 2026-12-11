@@ -69,6 +69,9 @@ final class ReflectionUnifier
             field.setAccessible(true);
             if (Modifier.isStatic(field.getModifiers()))
                 return unifyValue(field.get(null), resourceHandler, new int[1], MAX_DEPTH);
+            // Нестатическое поле: без экземпляра прочитать нельзя. Раньше это
+            // возвращало 0 молча — пользователь не понимал, почему реестр не унифицирован.
+            UniDict.getLogger().warn("[UniDict] " + className + '.' + fieldName + " is not static; use className#getterName#fieldName form instead.");
             return 0;
         } catch (NoSuchFieldException e) {
             UniDict.getLogger().debug("[UniDict] " + className + " has no field \"" + fieldName + "\", skipping.");
@@ -129,8 +132,15 @@ final class ReflectionUnifier
         }
         if (value instanceof List) {
             final List list = (List) value;
-            for (int i = 0; i < list.size(); i++)
-                list.set(i, unifyItemStackOrValue(list.get(i), resourceHandler, counter, depth));
+            // Раньше list.set(...) без защиты: неизменяемый список (unmodifiableList,
+            // ImmutableList из Guava) бросал UnsupportedOperationException, и это
+            // обрывало унификацию ВСЕГО реестра, а не одной записи.
+            for (int i = 0; i < list.size(); i++) {
+                final Object current = list.get(i);
+                final Object unified = unifyItemStackOrValue(current, resourceHandler, counter, depth);
+                if (unified != current)
+                    replaceInPlace(list, i, unified, counter);
+            }
             return counter[0];
         }
         if (value instanceof Collection) {
@@ -143,16 +153,70 @@ final class ReflectionUnifier
                 copy.add(unified);
             }
             if (changed) {
-                collection.clear();
-                collection.addAll(copy);
+                final int before = counter[0];
+                try {
+                    collection.clear();
+                    collection.addAll(copy);
+                } catch (UnsupportedOperationException ignored) {
+                    // неизменяемая коллекция: обход выполнен, но переписать нельзя
+                    counter[0] = before;
+                }
             }
             return counter[0];
         }
         if (value instanceof Map) {
             final Map map = (Map) value;
+            // Ключи карт тоже унифицируются: рецепты часто лежат в Map<ItemStack, ...>,
+            // и раньше ключ оставался «чужим», хотя значение уже заменено.
+            final java.util.LinkedHashMap<Object, Object> rebuilt = new java.util.LinkedHashMap<>(map.size());
+            final java.util.LinkedHashMap<Object, Object> original = new java.util.LinkedHashMap<>(map.size());
+            boolean keysChanged = false;
+            boolean valuesChanged = false;
             for (final Object entryObject : map.entrySet()) {
                 final Map.Entry entry = (Map.Entry) entryObject;
-                entry.setValue(unifyItemStackOrValue(entry.getValue(), resourceHandler, counter, depth));
+                final Object currentKey = entry.getKey();
+                final Object currentValue = entry.getValue();
+                original.put(currentKey, currentValue);
+                final Object unifiedKey = unifyItemStackOrValue(currentKey, resourceHandler, counter, depth);
+                final Object unifiedValue = unifyItemStackOrValue(currentValue, resourceHandler, counter, depth);
+                keysChanged |= unifiedKey != currentKey;
+                valuesChanged |= unifiedValue != currentValue;
+                rebuilt.put(unifiedKey, unifiedValue);
+            }
+            if (!keysChanged) {
+                // Обычный случай: ключи не менялись — правим только значения,
+                // структурных изменений нет, неизменяемая карта просто пропускается.
+                if (valuesChanged) {
+                    final java.util.Iterator<Map.Entry> iterator = map.entrySet().iterator();
+                    while (iterator.hasNext()) {
+                        final Map.Entry entry = iterator.next();
+                        final Object unifiedValue = rebuilt.get(entry.getKey());
+                        if (unifiedValue != entry.getValue())
+                            replaceInPlace(entry, unifiedValue, counter);
+                    }
+                }
+                return counter[0];
+            }
+            // Ключи изменились: карту нужно пересобрать. Если она неизменяемая,
+            // откатываем счётчик и правим хотя бы значения построчно.
+            final int before = counter[0];
+            try {
+                map.clear();
+                map.putAll(rebuilt);
+            } catch (UnsupportedOperationException ignored) {
+                counter[0] = before;
+                try {
+                    map.putAll(original);
+                } catch (UnsupportedOperationException ignoredRestore) {
+                    // карта неизменяемая — восстанавливать нечего, она и не менялась
+                }
+                for (final Object entryObject : map.entrySet()) {
+                    final Map.Entry entry = (Map.Entry) entryObject;
+                    final Object currentValue = entry.getValue();
+                    final Object unifiedValue = unifyItemStackOrValue(currentValue, resourceHandler, counter, depth);
+                    if (unifiedValue != currentValue)
+                        replaceInPlace(entry, unifiedValue, counter);
+                }
             }
             return counter[0];
         }
@@ -165,6 +229,33 @@ final class ReflectionUnifier
         if (depth > 0 && isRecipeObject(value))
             return unifyFields(value, resourceHandler, counter, depth - 1);
         return counter[0];
+    }
+
+    /**
+     * Безопасная замена элемента списка: если список неизменяемый, счётчик
+     * откатывается (предмет фактически не заменён).
+     */
+    private static void replaceInPlace(final List list, final int index, final Object unified, @Nonnull final int[] counter)
+    {
+        final int before = counter[0];
+        try {
+            list.set(index, unified);
+        } catch (UnsupportedOperationException ignored) {
+            counter[0] = before;
+        }
+    }
+
+    /**
+     * Безопасная замена значения записи карты (для неизменяемых карт).
+     */
+    private static void replaceInPlace(final Map.Entry entry, final Object unified, @Nonnull final int[] counter)
+    {
+        final int before = counter[0];
+        try {
+            entry.setValue(unified);
+        } catch (UnsupportedOperationException ignored) {
+            counter[0] = before;
+        }
     }
 
     private static Object unifyItemStackOrValue(final Object value, @Nonnull final ResourceHandler resourceHandler, @Nonnull final int[] counter, final int depth)
