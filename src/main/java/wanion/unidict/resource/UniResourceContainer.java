@@ -136,11 +136,9 @@ public final class UniResourceContainer
         // оставался в OreDict, но игрок его в NEI не видел — опция «оставить» работала
         // наполовину.
         final TIntSet keepForMods = new TIntHashSet();
-        if (Config.keepOneEntry && !ResourceHandler.keepOneEntryBlackSet.isEmpty())
-            ResourceHandler.keepOneEntryBlackSet.forEach(itemStack -> {
-                keepForMods.add(MetaItem.get(itemStack));
-                return true;
-            });
+        if (Config.keepOneEntry)
+            for (final ItemStack keepStack : ResourceHandler.keepOneEntryBlackSet)
+                keepForMods.add(MetaItem.get(keepStack));
         entries.subList(1, entries.size()).forEach(itemStack -> {
             final int hash = MetaItem.get(itemStack);
             if (!neiItemBlackSet.contains(hash) && !keepForMods.contains(hash))
