@@ -38,7 +38,10 @@ import java.util.regex.Pattern;
 
 public final class CraftingIntegration extends AbstractIntegrationThread
 {
-	private static final Set<String> API_IGNORED_MOD_IDS = new HashSet<>();
+	// CopyOnWriteArraySet: список пополняется из API (другой мод, любой поток),
+	// а читается в потоке интеграции. HashSet в такой ситуации даёт
+	// ConcurrentModificationException прямо во время обхода рецептов.
+	private static final Set<String> API_IGNORED_MOD_IDS = new java.util.concurrent.CopyOnWriteArraySet<>();
 
 	/**
 	 * Добавляет modId в чёрный список Crafting Integration (используется
@@ -142,6 +145,7 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 		final TIntObjectMap<RecipeComparator> kindSpecificRecipeComparatorMap = Config.enableSpecificKindSort ? new TIntObjectHashMap<>() : null;
 		final RecipeComparator normalRecipeComparator = !Config.enableSpecificKindSort ? new RecipeComparator(Util.itemStackComparatorByModName) : null;
 		smartRecipeMap.forEach((container, evenSmartRecipeMap) -> evenSmartRecipeMap.forEachValue(recipeList -> {
+					try {
 					final RecipeComparator recipeComparator;
 					if (kindSpecificRecipeComparatorMap != null) {
 						if (kindSpecificRecipeComparatorMap.containsKey(container.kind))
@@ -160,6 +164,12 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 						recipes.add(isShapeless ? recipeResearcher.getNewShapelessRecipe(recipe, resourceHandler, uniOreDictionary) : recipeResearcher.getNewShapelessFromShapedRecipe(recipe, resourceHandler, uniOreDictionary));
 					else
 						recipes.add(isShapeless ? recipeResearcher.getNewShapelessRecipe(recipe, resourceHandler, uniOreDictionary) : recipeResearcher.getNewShapedRecipe(recipe, resourceHandler, uniOreDictionary));
+					} catch (Exception e) {
+						// Группа уже удалена из живого списка рецептов, а замена не создана.
+						// Возвращаем исходный рецепт, иначе вся группа пропадает из игры.
+						recipes.add(recipeList.get(0));
+						UniDict.getLogger().error(threadName + "couldn't rebuild a recipe group, the original recipe is kept: " + e, e);
+					}
 					return true;
 				})
 		);
@@ -200,6 +210,11 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 		if (recipeToRemovePatterns.isEmpty())
 			return false;
 		final String itemName = GameData.getItemRegistry().getNameForObject(output.getItem());
+		// У предмета, зарегистрированного не через GameRegistry (или уже выгруженного),
+		// getNameForObject возвращает null — раньше это давало NPE в matcher(null)
+		// и обрывало всю Crafting Integration.
+		if (itemName == null)
+			return false;
 		// Проверяем и имя, и «имя#meta»: так regex может отличить, например,
 		// minecraft:dye#4 от остальных вариантов того же предмета.
 		final String itemNameWithMeta = itemName + "#" + output.getItemDamage();

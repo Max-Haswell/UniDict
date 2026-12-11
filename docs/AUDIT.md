@@ -127,6 +127,14 @@
 | 58 | `api/helper/TConUniHelper.removeCast` | `MetaItem.get(removeTarget)` для невалидного стека равен `0`, а `MetaItem.get(castingRecipe.cast)` для рецепта **без формы** тоже `0` — метод вычищал все рецепты литья без формы | При `targetHash == 0` метод сразу выходит |
 | 59 | `helper/RecipeHelper.singleWayCompressionRecipe` | `r.getChild(bigger).getMainEntry()` / `r.getChild(smaller).name` без проверок: у ресурса без нужного kind'а — NPE и обрыв регистрации остальных рецептов сжатия (в отличие от соседнего `resourcesToCompressionRecipes`, где проверки есть) | Оба child'а проверяются, ресурсы без нужного kind'а пропускаются; цикл заменён с `forEach`-лямбды на обычный `for` |
 
+## Четырнадцатый проход (Crafting Integration)
+
+| № | Файл | Проблема | Как исправлено |
+|---:|---|---|---|
+| 60 | `integration/CraftingIntegration.matchesRemovePattern` | `GameData.getItemRegistry().getNameForObject(...)` возвращает `null`, если предмет не регистрировался через `GameRegistry`. Дальше `itemName + "#meta"` давало `"null#0"`, а `Pattern.matcher(null)` — **NPE**, который обрывал всю Crafting Integration (включая уже начатое удаление рецептов) | При `itemName == null` рецепт считается «не подходящим» и пропускается |
+| 61 | `integration/CraftingIntegration.doTheResearch` | Рецепты удаляются из живого `CraftingManager.getRecipeList()` в первом проходе, а замены создаются во втором. Исключение при пересборке группы (нестандартный рецепт, сбой ресёрчера) вылетало из лямбды: **вся группа исчезала из игры** — рецептов нет ни старых, ни новых | Пересборка группы обёрнута в `try/catch`: при ошибке исходный рецепт возвращается в список, в лог пишется причина |
+| 62 | `integration/CraftingIntegration` (`API_IGNORED_MOD_IDS`) | Статический `HashSet` пополняется из `UniDictAPI.addModIdToCraftingIntegrationBlackList` (может вызвать любой мод из любого потока), а обходится в потоке интеграции — реальный шанс получить `ConcurrentModificationException` прямо во время обработки списка рецептов | Набор заменён на `CopyOnWriteArraySet` |
+
 ## Регрессии, найденные уже в релизах
 
 | № | Версия | Проблема | Как исправлено |
