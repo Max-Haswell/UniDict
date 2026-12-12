@@ -95,10 +95,11 @@ public final class UpdateChecker
                 return;
             final String tag = release.get("tag_name").getAsString();
             if (!isNewer(tag)) {
-                // Полезно для диагностики: строка в логе подтверждает, что запрос
-                // к GitHub прошёл и версии сравнились.
-                logInfo("Проверка обновлений: установлена актуальная версия UniDict {} (последний релиз {}).",
-                        shortVersion(Reference.MOD_VERSION), shortVersion(tag));
+                // Обновления нет — в консоль ничего не пишем: пользователь должен видеть
+                // только настоящее сообщение о новой версии, а факт успешной проверки
+                // остаётся доступен в debug.
+                logDebug("Проверка обновлений: установлена актуальная версия UniDict "
+                        + shortVersion(Reference.MOD_VERSION) + " (последний релиз " + shortVersion(tag) + ").");
                 return;
             }
             final String page = release.has("html_url") && !release.get("html_url").isJsonNull() ? release.get("html_url").getAsString() : RELEASES_PAGE;
