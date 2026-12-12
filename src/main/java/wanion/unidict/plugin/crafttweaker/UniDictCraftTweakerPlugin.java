@@ -330,20 +330,27 @@ public final class UniDictCraftTweakerPlugin
     {
         if (removal.applied)
             return;
-        removal.applied = true;
         final ResourceHandler resourceHandler = getHandler();
         if (resourceHandler == null) {
             MineTweakerAPI.logError("[UniDict] Resources are not available, cannot remove crafting recipes for kind \"" + removal.kind + "\".");
             return;
         }
         int removed = 0;
-        for (final Iterator<IRecipe> iterator = RecipeHelper.recipes.iterator(); iterator.hasNext(); ) {
-            final IRecipe recipe = iterator.next();
-            if (recipe != null && matches(resourceHandler, recipe.getRecipeOutput(), removal)) {
-                iterator.remove();
-                removed++;
+        try {
+            for (final Iterator<IRecipe> iterator = RecipeHelper.recipes.iterator(); iterator.hasNext(); ) {
+                final IRecipe recipe = iterator.next();
+                if (recipe != null && matches(resourceHandler, recipe.getRecipeOutput(), removal)) {
+                    iterator.remove();
+                    removed++;
+                }
             }
+        } catch (Exception e) {
+            // Раньше флаг ставился ДО обхода: исключение посередине оставляло удаление
+            // частичным, а повторный вызов (перезагрузка скриптов) уже не выполнялся.
+            MineTweakerAPI.logError("[UniDict] Failed to remove crafting recipes for kind \"" + removal.kind + "\": " + e);
+            return;
         }
+        removal.applied = true;
         MineTweakerAPI.logInfo("[UniDict] Removed " + removed + " crafting recipes for kind \"" + removal.kind + "\".");
     }
 
@@ -351,22 +358,27 @@ public final class UniDictCraftTweakerPlugin
     {
         if (removal.applied)
             return;
-        removal.applied = true;
         final ResourceHandler resourceHandler = getHandler();
         if (resourceHandler == null) {
             MineTweakerAPI.logError("[UniDict] Resources are not available, cannot remove furnace recipes for kind \"" + removal.kind + "\".");
             return;
         }
         int removed = 0;
-        final Map smeltingList = FurnaceRecipes.smelting().getSmeltingList();
-        final Iterator iterator = smeltingList.entrySet().iterator();
-        while (iterator.hasNext()) {
-            final Map.Entry entry = (Map.Entry) iterator.next();
-            if (entry.getValue() instanceof ItemStack && matches(resourceHandler, (ItemStack) entry.getValue(), removal)) {
-                iterator.remove();
-                removed++;
+        try {
+            final Map smeltingList = FurnaceRecipes.smelting().getSmeltingList();
+            final Iterator iterator = smeltingList.entrySet().iterator();
+            while (iterator.hasNext()) {
+                final Map.Entry entry = (Map.Entry) iterator.next();
+                if (entry.getValue() instanceof ItemStack && matches(resourceHandler, (ItemStack) entry.getValue(), removal)) {
+                    iterator.remove();
+                    removed++;
+                }
             }
+        } catch (Exception e) {
+            MineTweakerAPI.logError("[UniDict] Failed to remove furnace recipes for kind \"" + removal.kind + "\": " + e);
+            return;
         }
+        removal.applied = true;
         MineTweakerAPI.logInfo("[UniDict] Removed " + removed + " furnace recipes for kind \"" + removal.kind + "\".");
     }
 

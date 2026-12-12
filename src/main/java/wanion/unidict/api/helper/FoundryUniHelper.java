@@ -24,6 +24,11 @@ public final class FoundryUniHelper
     public static void removeMold(ItemStack removeTarget)
     {
         final int targetHash = MetaItem.get(removeTarget);
+        // targetHash == 0 — невалидный стек. Раньше он совпадал с рецептами БЕЗ формы
+        // (MetaItem.get(null) == 0), и метод вычищал их все; NEIHelper.hide(null) тоже
+        // небезопасен.
+        if (targetHash == 0)
+            return;
         for (Iterator<ICastingRecipe> castingRecipeIterator = CastingRecipeManager.instance.recipes.iterator(); castingRecipeIterator.hasNext(); )
             if (MetaItem.get(castingRecipeIterator.next().GetInputMold()) == targetHash)
                 castingRecipeIterator.remove();
@@ -34,6 +39,8 @@ public final class FoundryUniHelper
     public static void removeCast(ItemStack removeTarget)
     {
         final int targetHash = MetaItem.get(removeTarget);
+        if (targetHash == 0)
+            return;
         ICastingRecipe bufferRecipe;
         for (Iterator<ICastingRecipe> castingRecipeIterator = CastingRecipeManager.instance.recipes.iterator(); castingRecipeIterator.hasNext(); )
             if ((bufferRecipe = castingRecipeIterator.next()) != null && (MetaItem.get(bufferRecipe.GetInputMold()) == targetHash || MetaItem.get(bufferRecipe.GetOutputItem()) == targetHash))

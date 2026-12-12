@@ -21,6 +21,7 @@ import org.apache.commons.lang3.text.WordUtils;
 import wanion.unidict.UniDict;
 import wanion.unidict.common.Util;
 import wanion.unidict.resource.Resource;
+import wanion.unidict.resource.ResourceHandler;
 import wanion.unidict.resource.UniResourceContainer;
 
 import javax.annotation.Nonnull;
@@ -45,7 +46,14 @@ public final class ForestryUniHelper
         final int kind = Resource.getKindOfName(kindName);
         if (kind == 0)
             return;
-        for (final Resource resource : UniDict.getResourceHandler().resources) {
+        // После loadComplete UniDict освобождает зависимости: getResourceHandler() == null.
+        // Раньше это был NPE в публичном API-хелпере.
+        final ResourceHandler resourceHandler = UniDict.getResourceHandler();
+        if (resourceHandler == null) {
+            UniDict.getLogger().warn("ForestryUniHelper.createCrates(\"" + kindName + "\") called after UniDict finished loading, skipping.");
+            return;
+        }
+        for (final Resource resource : resourceHandler.resources) {
             final UniResourceContainer container = resource.getChild(kind);
             if (container != null)
                 crates.put(container, new ItemCrated(container.getMainEntry(), true));
