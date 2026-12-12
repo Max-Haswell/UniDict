@@ -133,17 +133,28 @@ public final class Util
     @Nonnull
     public static List<ItemStack> stringListToItemStackList(@Nonnull final List<String> stringList) {
         final List<ItemStack> itemStackList = new ArrayList<>();
-        for (final String itemName : stringList) {
-            if (itemName == null || itemName.isEmpty())
+        for (final String rawItemName : stringList) {
+            if (rawItemName == null)
+                continue;
+            // Пробелы вокруг записи (типично после ручной правки cfg) делали имя
+            // невалидным, и строка молча выпадала из списка.
+            final String itemName = rawItemName.trim();
+            if (itemName.isEmpty())
                 continue;
             final int separatorChar = itemName.indexOf('#');
-            final Item item = (Item) GameData.getItemRegistry().getObject(new ResourceLocation(separatorChar == -1 ? itemName : itemName.substring(0, separatorChar)));
+            final Item item;
+            try {
+                item = (Item) GameData.getItemRegistry().getObject(new ResourceLocation(separatorChar == -1 ? itemName : itemName.substring(0, separatorChar).trim()));
+            } catch (RuntimeException ignored) {
+                // Кривое имя не должно ломать инициализацию мода.
+                continue;
+            }
             if (item == null)
                 continue;
             int metadata = 0;
             if (separatorChar != -1) {
                 try {
-                    metadata = Integer.parseInt(itemName.substring(separatorChar + 1));
+                    metadata = Integer.parseInt(itemName.substring(separatorChar + 1).trim());
                 } catch (NumberFormatException ignored) {
                     continue;
                 }

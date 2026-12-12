@@ -128,12 +128,20 @@ public final class UniResourceHandler
                 final List<ItemStack> oreList = itemStack != null ? UniOreDictionary.get(oreName) : null;
                 if (oreList == null)
                     continue;
-                for (final Iterator<ItemStack> oreListIterator = oreList.iterator(); oreListIterator.hasNext(); )
-                    if (itemStack.isItemEqual(oreListIterator.next())) {
+                // isItemEqual() сравнивает урон буквально, поэтому "#32767" (OreDictionary
+                // WILDCARD_VALUE, стандартная запись «любой урон») не совпадал ни с чем и
+                // удаление молча не происходило.
+                final boolean wildcardMeta = itemStack.getItemDamage() == OreDictionary.WILDCARD_VALUE || itemStack.getItemDamage() < 0;
+                for (final Iterator<ItemStack> oreListIterator = oreList.iterator(); oreListIterator.hasNext(); ) {
+                    final ItemStack entry = oreListIterator.next();
+                    if (entry == null)
+                        continue;
+                    if (entry.getItem() == itemStack.getItem() && (wildcardMeta || entry.getItemDamage() == itemStack.getItemDamage())) {
                         oreListIterator.remove();
                         removed = true;
                         break;
                     }
+                }
             }
         }
         // stackToId после удаления остаётся прежним: OreDictionary.getOreIDs(stack)
@@ -143,18 +151,30 @@ public final class UniResourceHandler
             OreDictionary.rebakeMap();
     }
 
-    private static ItemStack parseItemStack(final String itemName)
+    private static ItemStack parseItemStack(final String rawItemName)
     {
-        if (itemName == null || itemName.isEmpty())
+        if (rawItemName == null)
+            return null;
+        // Пробелы вокруг записи (обычное дело после ручной правки cfg) раньше делали
+        // имя невалидным, и строка молча игнорировалась.
+        final String itemName = rawItemName.trim();
+        if (itemName.isEmpty())
             return null;
         final int separatorChar = itemName.indexOf('#');
-        final Item item = (Item) GameData.getItemRegistry().getObject(new ResourceLocation(separatorChar == -1 ? itemName : itemName.substring(0, separatorChar)));
+        final Item item;
+        try {
+            item = (Item) GameData.getItemRegistry().getObject(new ResourceLocation(separatorChar == -1 ? itemName : itemName.substring(0, separatorChar).trim()));
+        } catch (RuntimeException e) {
+            // Кривое имя предмета не должно ронять init() всего мода.
+            UniDict.getLogger().warn("UniDict: invalid item name in userOreDictEntries: \"" + itemName + "\"");
+            return null;
+        }
         if (item == null)
             return null;
         int metadata = 0;
         if (separatorChar != -1) {
             try {
-                metadata = Integer.parseInt(itemName.substring(separatorChar + 1));
+                metadata = Integer.parseInt(itemName.substring(separatorChar + 1).trim());
             } catch (NumberFormatException e) {
                 return null;
             }
