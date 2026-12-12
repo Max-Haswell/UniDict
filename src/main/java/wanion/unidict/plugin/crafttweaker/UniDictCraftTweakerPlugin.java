@@ -224,36 +224,44 @@ public final class UniDictCraftTweakerPlugin
         }
         final ResourceHandler handler = getHandler();
         int created = 0;
-        try {
-            for (final Resource resource : api.resources) {
-            final UniResourceContainer outputContainer = resource.getChild(outputKindId);
-            if (outputContainer == null)
-                continue;
-            final Object[] concrete = new Object[9];
-            boolean skip = false;
-            for (int y = 0; y < 3 && !skip; y++) {
-                for (int x = 0; x < 3; x++) {
-                    final Object cell = template.inputs != null && y < template.inputs.length && template.inputs[y] != null && x < template.inputs[y].length ? template.inputs[y][x] : null;
-                    final Object resolved = resolveCell(cell, resource, handler);
-                    if (resolved == MISSING) {
-                        skip = true;
-                        break;
+        int emptyGrids = 0;
+        for (final Resource resource : api.resources) {
+            // Своё try/catch на ресурс: раньше исключение на одном ресурсе обрывало шаблон
+            // целиком, часть рецептов уже была добавлена, а template.applied оставался
+            // false — после перезагрузки скриптов те же рецепты добавлялись ПОВТОРНО.
+            try {
+                final UniResourceContainer outputContainer = resource.getChild(outputKindId);
+                if (outputContainer == null)
+                    continue;
+                final Object[] concrete = new Object[9];
+                boolean skip = false;
+                for (int y = 0; y < 3 && !skip; y++) {
+                    for (int x = 0; x < 3; x++) {
+                        final Object cell = template.inputs != null && y < template.inputs.length && template.inputs[y] != null && x < template.inputs[y].length ? template.inputs[y][x] : null;
+                        final Object resolved = resolveCell(cell, resource, handler);
+                        if (resolved == MISSING) {
+                            skip = true;
+                            break;
+                        }
+                        concrete[y * 3 + x] = resolved;
                     }
-                    concrete[y * 3 + x] = resolved;
                 }
+                if (skip)
+                    continue;
+                // Сетка без единого входа дала бы рецепт «из ничего» (то же, что в п. 87).
+                if (!hasAnyCell(concrete)) {
+                    emptyGrids++;
+                    continue;
+                }
+                final ItemStack output = outputContainer.getMainEntry(clampSize(template.outputSize, outputContainer.getMainEntry()));
+                RecipeHelper.recipes.add(new ShapedOreRecipe(output, RecipeHelper.rawShapeToShape(concrete)));
+                created++;
+            } catch (Exception e) {
+                MineTweakerAPI.logError("[UniDict] Failed to create a shaped recipe for kind \"" + template.outputKind + "\" and resource \"" + resource.name + "\": " + e);
             }
-            if (skip)
-                continue;
-            final ItemStack output = outputContainer.getMainEntry(clampSize(template.outputSize, outputContainer.getMainEntry()));
-            RecipeHelper.recipes.add(new ShapedOreRecipe(output, RecipeHelper.rawShapeToShape(concrete)));
-            created++;
         }
-        } catch (Exception e) {
-            // Раньше шаблон помечался применённым ДО создания рецептов: исключение
-            // посередине оставляло часть рецептов и запрещало повторную попытку.
-            MineTweakerAPI.logError("[UniDict] Failed to create shaped recipes from template for kind \"" + template.outputKind + "\": " + e);
-            return;
-        }
+        if (emptyGrids > 0)
+            MineTweakerAPI.logWarning("[UniDict] " + emptyGrids + " shaped template(s) for kind \"" + template.outputKind + "\" had no ingredients and were skipped.");
         template.applied = true;
         MineTweakerAPI.logInfo("[UniDict] Created " + created + " shaped recipes from template for kind \"" + template.outputKind + "\".");
     }
@@ -274,38 +282,46 @@ public final class UniDictCraftTweakerPlugin
         }
         final ResourceHandler handler = getHandler();
         int created = 0;
-        try {
-            for (final Resource resource : api.resources) {
-            final UniResourceContainer outputContainer = resource.getChild(outputKindId);
-            if (outputContainer == null)
-                continue;
-            final List<Object> concrete = new ArrayList<>();
-            boolean skip = false;
-            if (template.inputs != null) {
-                for (final Object cell : template.inputs) {
-                    final Object resolved = resolveCell(cell, resource, handler);
-                    if (resolved == MISSING) {
-                        skip = true;
-                        break;
+        for (final Resource resource : api.resources) {
+            // По той же причине, что и в shaped-шаблоне: сбой на одном ресурсе не должен
+            // обрывать шаблон, иначе при перезагрузке скриптов рецепты дублируются.
+            try {
+                final UniResourceContainer outputContainer = resource.getChild(outputKindId);
+                if (outputContainer == null)
+                    continue;
+                final List<Object> concrete = new ArrayList<>();
+                boolean skip = false;
+                if (template.inputs != null) {
+                    for (final Object cell : template.inputs) {
+                        final Object resolved = resolveCell(cell, resource, handler);
+                        if (resolved == MISSING) {
+                            skip = true;
+                            break;
+                        }
+                        if (resolved != null)
+                            concrete.add(resolved);
                     }
-                    if (resolved != null)
-                        concrete.add(resolved);
                 }
+                if (skip || concrete.isEmpty())
+                    continue;
+                final ItemStack output = outputContainer.getMainEntry(clampSize(template.outputSize, outputContainer.getMainEntry()));
+                RecipeHelper.recipes.add(new ShapelessOreRecipe(output, concrete.toArray()));
+                created++;
+            } catch (Exception e) {
+                MineTweakerAPI.logError("[UniDict] Failed to create a shapeless recipe for kind \"" + template.outputKind + "\" and resource \"" + resource.name + "\": " + e);
             }
-            if (skip || concrete.isEmpty())
-                continue;
-            final ItemStack output = outputContainer.getMainEntry(clampSize(template.outputSize, outputContainer.getMainEntry()));
-            RecipeHelper.recipes.add(new ShapelessOreRecipe(output, concrete.toArray()));
-            created++;
-        }
-        } catch (Exception e) {
-            // Раньше шаблон помечался применённым ДО создания рецептов: исключение
-            // посередине оставляло часть рецептов и запрещало повторную попытку.
-            MineTweakerAPI.logError("[UniDict] Failed to create shapeless recipes from template for kind \"" + template.outputKind + "\": " + e);
-            return;
         }
         template.applied = true;
         MineTweakerAPI.logInfo("[UniDict] Created " + created + " shapeless recipes from template for kind \"" + template.outputKind + "\".");
+    }
+
+    /** Есть ли в сетке хотя бы один непустой вход: иначе рецепт получился бы «из ничего». */
+    private static boolean hasAnyCell(@Nonnull final Object[] cells)
+    {
+        for (final Object cell : cells)
+            if (cell != null)
+                return true;
+        return false;
     }
 
     private static boolean matches(@Nonnull final ResourceHandler resourceHandler, final ItemStack output, @Nonnull final KindRemoval removal)

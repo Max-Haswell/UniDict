@@ -86,15 +86,25 @@ final class ForestryIntegration extends AbstractIntegrationThread
     {
         for (final Iterator<ICarpenterRecipe> carpenterRecipeIterator = carpenterRecipes.iterator(); carpenterRecipeIterator.hasNext(); )
         {
-            final IDescriptiveRecipe carpenterRecipe = carpenterRecipeIterator.next().getCraftingGridRecipe();
-            final ItemStack output = carpenterRecipe.getRecipeOutput();
-            final int id = MetaItem.get(output);
-            final boolean existsInResource = resourceHandler.exists(id);
-            final boolean existsInThingsToRemove = thingsToRemove.contains(id);
-            if (Config.autoHideInNEI && existsInThingsToRemove)
-                NEIHelper.hide(output);
-            if (existsInResource || existsInThingsToRemove)
-                carpenterRecipeIterator.remove();
+            try {
+                final IDescriptiveRecipe carpenterRecipe = carpenterRecipeIterator.next().getCraftingGridRecipe();
+                // У сторонних рецептов сетка/выход могут быть null: раньше это был NPE,
+                // обрывавший обработку ВСЕХ оставшихся рецептов карпентера.
+                if (carpenterRecipe == null)
+                    continue;
+                final ItemStack output = carpenterRecipe.getRecipeOutput();
+                if (output == null)
+                    continue;
+                final int id = MetaItem.get(output);
+                final boolean existsInResource = resourceHandler.exists(id);
+                final boolean existsInThingsToRemove = thingsToRemove.contains(id);
+                if (Config.autoHideInNEI && existsInThingsToRemove)
+                    NEIHelper.hide(output);
+                if (existsInResource || existsInThingsToRemove)
+                    carpenterRecipeIterator.remove();
+            } catch (Exception e) {
+                UniDict.getLogger().warn(threadName + "couldn't process a carpenter recipe, keeping it: " + e);
+            }
         }
     }
 
