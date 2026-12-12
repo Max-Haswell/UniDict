@@ -8,7 +8,10 @@ package wanion.unidict.common;
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import com.google.gson.stream.JsonReader;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import gnu.trove.map.TObjectIntMap;
 import gnu.trove.map.hash.THashMap;
 import gnu.trove.map.hash.TObjectIntHashMap;
@@ -19,8 +22,10 @@ import wanion.unidict.UniDict;
 import wanion.unidict.resource.ResourceHandler;
 
 import javax.annotation.Nonnull;
+import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
 import java.util.Comparator;
 
 import static wanion.unidict.common.Reference.MOD_NAME;
@@ -63,6 +68,15 @@ public final class SpecificEntryItemStackComparator implements Comparator<ItemSt
         return entrySpecificComparators.containsKey(entryName);
     }
 
+    /**
+     * Разбор {@code specificEntrySorting.json}.
+     *
+     * <p>Файл пишет пользователь, поэтому к нему нельзя относиться как к эталонному JSON:
+     * раньше потоковый {@code JsonReader} падал на первой же «неправильной» записи
+     * (например, {@code "entryName": 123} или {@code "modIdPriorityList": "ic2"}),
+     * и из-за одной опечатки терялся **весь** файл. Теперь дерево разбирается целиком,
+     * а некорректная запись пропускается с отдельным сообщением — остальные работают.
+     */
     private static void init()
     {
         initialized = true;
@@ -74,39 +88,54 @@ public final class SpecificEntryItemStackComparator implements Comparator<ItemSt
             }
             if (jsonFile.length() == 0L)
                 return;
-            try (final JsonReader jsonReader = new JsonReader(new FileReader(jsonFile))) {
-                jsonReader.beginArray();
-                while (jsonReader.hasNext()) {
-                    // Порядок ключей в объекте не гарантирован: раньше разбор ждал
-                    // строго "entryName", затем "modIdPriorityList", и запись молча
-                    // пропускалась, если поля шли иначе или было лишнее поле.
-                    jsonReader.beginObject();
-                    String entryName = null;
-                    TObjectIntMap<String> ownerOfEntry = null;
-                    while (jsonReader.hasNext()) {
-                        final String name = jsonReader.nextName();
-                        if ("entryName".equals(name)) {
-                            entryName = jsonReader.nextString();
-                        } else if ("modIdPriorityList".equals(name)) {
-                            jsonReader.beginArray();
-                            ownerOfEntry = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
-                            int i = 0;
-                            while (jsonReader.hasNext())
-                                ownerOfEntry.put(jsonReader.nextString(), i++);
-                            jsonReader.endArray();
-                        } else {
-                            jsonReader.skipValue();
-                        }
-                    }
-                    jsonReader.endObject();
-                    if (entryName != null && ownerOfEntry != null)
-                        entrySpecificComparators.put(entryName, new SpecificEntryItemStackComparator(ownerOfEntry));
+            final StringBuilder text = new StringBuilder();
+            try (final BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(jsonFile), "UTF-8"))) {
+                String line;
+                while ((line = reader.readLine()) != null)
+                    text.append(line).append('\n');
+            }
+            final JsonElement root = new JsonParser().parse(text.toString());
+            if (root == null || !root.isJsonArray()) {
+                UniDict.getLogger().error("UniDict: specificEntrySorting.json must contain a JSON array of objects, e.g. [ { \"entryName\": \"oreCopper\", \"modIdPriorityList\": [ \"minecraft\", \"ic2\" ] } ].");
+                return;
+            }
+            final JsonArray array = root.getAsJsonArray();
+            for (int i = 0; i < array.size(); i++) {
+                final JsonElement element = array.get(i);
+                if (element == null || !element.isJsonObject()) {
+                    UniDict.getLogger().warn("UniDict: specificEntrySorting.json, запись #" + i + " — ожидался объект, пропущено.");
+                    continue;
                 }
-                jsonReader.endArray();
+                final JsonObject object = element.getAsJsonObject();
+                final JsonElement nameElement = object.get("entryName");
+                final JsonElement priorityElement = object.get("modIdPriorityList");
+                if (nameElement == null || !nameElement.isJsonPrimitive() || !nameElement.getAsJsonPrimitive().isString()) {
+                    UniDict.getLogger().warn("UniDict: specificEntrySorting.json, запись #" + i + " — \"entryName\" должен быть строкой, пропущено.");
+                    continue;
+                }
+                if (priorityElement == null || !priorityElement.isJsonArray()) {
+                    UniDict.getLogger().warn("UniDict: specificEntrySorting.json, запись #" + i + " — \"modIdPriorityList\" должен быть массивом строк, пропущено.");
+                    continue;
+                }
+                final TObjectIntMap<String> ownerOfEntry = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
+                final JsonArray priority = priorityElement.getAsJsonArray();
+                int index = 0;
+                for (int j = 0; j < priority.size(); j++) {
+                    final JsonElement modId = priority.get(j);
+                    if (modId == null || !modId.isJsonPrimitive() || !modId.getAsJsonPrimitive().isString())
+                        continue;
+                    final String value = modId.getAsString().trim();
+                    if (!value.isEmpty())
+                        ownerOfEntry.put(value, index++);
+                }
+                final String entryName = nameElement.getAsString().trim();
+                if (entryName.isEmpty() || ownerOfEntry.isEmpty()) {
+                    UniDict.getLogger().warn("UniDict: specificEntrySorting.json, запись #" + i + " — пустое имя записи или пустой список модов, пропущено.");
+                    continue;
+                }
+                entrySpecificComparators.put(entryName, new SpecificEntryItemStackComparator(ownerOfEntry));
             }
         } catch (Throwable e) {
-            // Раньше причина (битый JSON, неверный порядок полей) уходила в stderr:
-            // в логе оставалась одна строка без деталей.
             UniDict.getLogger().error("UniDict couldn't read the specificEntrySorting.json file.", e);
         }
     }

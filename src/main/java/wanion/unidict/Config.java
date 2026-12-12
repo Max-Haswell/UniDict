@@ -56,15 +56,15 @@ public final class Config
     private static final String inputReplacementCategory = "inputReplacement";
     public static final boolean inputReplacementFurnace = config.getBoolean("furnace", inputReplacementCategory, inputReplacement, "Enabling this will remove all non-standard items from the inputs of the Furnace.");
     public static final boolean inputReplacementMekanism = config.getBoolean("mekanism", inputReplacementCategory, inputReplacement, "Enabling this will remove all non-standard items from the inputs of Mekanism Machine Recipes.");
-    public static final Set<String> keepOneEntryModBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("keepOneEntryModBlackList", Configuration.CATEGORY_GENERAL, new String[]{}, "mods listed here will be blacklisted in keepOneEntry.\nmust be the exact modID."))));
-    public static final Set<String> keepOneEntryKindBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("keepOneEntryKindBlackList", general, new String[]{}, "kinds listed here will be blacklisted in keepOneEntry.\nmust be the exact kind name."))));
-    public static final Set<String> keepOneEntryEntryBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("keepOneEntryEntryBlackList", general, new String[]{}, "entries listed here will be blacklisted in keepOneEntry.\nmust be the exact entry name."))));
+    public static final Set<String> keepOneEntryModBlackSet = Collections.unmodifiableSet(trimmedSet(config.getStringList("keepOneEntryModBlackList", Configuration.CATEGORY_GENERAL, new String[]{}, "mods listed here will be blacklisted in keepOneEntry.\nmust be the exact modID.")));
+    public static final Set<String> keepOneEntryKindBlackSet = Collections.unmodifiableSet(trimmedSet(config.getStringList("keepOneEntryKindBlackList", general, new String[]{}, "kinds listed here will be blacklisted in keepOneEntry.\nmust be the exact kind name.")));
+    public static final Set<String> keepOneEntryEntryBlackSet = Collections.unmodifiableSet(trimmedSet(config.getStringList("keepOneEntryEntryBlackList", general, new String[]{}, "entries listed here will be blacklisted in keepOneEntry.\nmust be the exact entry name.")));
     public static final boolean keepOneEntryBlackListsAsWhiteLists = config.getBoolean("keepOneEntryBlackListsAsWhiteLists", general, false, "enable this if you want the keepOneEntry blacklists to became whitelists.\nnote: this doesn't apply for \"S:keepOneEntryModBlackList\"");
     public static final boolean keepOneEntryDisableHideFromNEI = config.getBoolean("keepOneEntryDisableHideFromNEI", general, false, "entries blacklisted from keepOneEntry will not be hidden in NEI if enabled.");
     public static boolean autoHideInNEI;
-    public static final Set<String> hideInNEIBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("autoHideInNEIBlackList", general, new String[]{"ore"}, "put here things that you don't want to hide in NEI.\nonly works if keepOneEntry is false."))));
-    public static final Set<String> hideInNEIEntryBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("autoHideInNEIEntryBlackList", general, new String[]{}, "entries listed here won't be hidden in NEI."))));
-    public static final Set<String> hideInNEIResourceBlackSet = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("autoHideInNEIResourceBlackList", general, new String[]{}, "resources listed here won't be hidden in NEI."))));
+    public static final Set<String> hideInNEIBlackSet = Collections.unmodifiableSet(trimmedSet(config.getStringList("autoHideInNEIBlackList", general, new String[]{"ore"}, "put here things that you don't want to hide in NEI.\nonly works if keepOneEntry is false.")));
+    public static final Set<String> hideInNEIEntryBlackSet = Collections.unmodifiableSet(trimmedSet(config.getStringList("autoHideInNEIEntryBlackList", general, new String[]{}, "entries listed here won't be hidden in NEI.")));
+    public static final Set<String> hideInNEIResourceBlackSet = Collections.unmodifiableSet(trimmedSet(config.getStringList("autoHideInNEIResourceBlackList", general, new String[]{}, "resources listed here won't be hidden in NEI.")));
     public static final List<String> hideInNEIItemBlackList = Arrays.asList(config.getStringList("autoHideInNEIItemBlackList", general, new String[]{}, "ItemStacks listed here won't be hidden in NEI.\nExample Format: minecraft:iron_ingot#0"));
     public static final boolean kindDebugMode = config.getBoolean("kindDebugMode", general, false, "Enable this to keep track of all the kinds.\nthe output will be in logs folder.");
     private static final String dump = "dump";
@@ -76,8 +76,8 @@ public final class Config
     public static final boolean enableSpecificKindSort = config.getBoolean("enableSpecificKindSort", resources, false, "enabling this allow you to specify the \"owner\" of each kind.\nalso will make \"S:ownerOfEveryThing\" be ignored.");
     public static final boolean enableSpecificEntrySort = config.getBoolean("enableSpecificEntrySort", resources, false, "enabling this allows you to specify the \"owner\" of each entry (see config/UniDict/specificEntrySorting.json).\nit will make \"S:ownerOfEveryThing\" be ignored for such entries.");
     public static final TObjectIntMap<String> ownerOfEveryThing = new TUnmodifiableObjectIntMap<>((!enableSpecificKindSort) ? getOwnerOfEveryThingMap() : new TObjectIntHashMap<>());
-    public static final Set<String> metalsToUnify = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("metalsToUnify", resources, new String[]{"Iron", "Gold", "Copper", "Tin", "Silver", "Lead", "Nickel", "Platinum", "Aluminum", "Aluminium", "Ardite", "Cobalt", "Osmium", "Mithril", "Zinc", "Invar", "Steel", "Bronze", "Electrum", "Brass"}, "list of things to do unifying things.\n"))));
-    public static final Set<String> childrenOfMetals = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("childrenOfMetals", resources, new String[]{"ore", "dustTiny", "chunk", "dust", "nugget", "ingot", "block", "plate", "gear"}, "what kind of child do you want to make a standard?\n"))));
+    public static final Set<String> metalsToUnify = Collections.unmodifiableSet(trimmedSet(config.getStringList("metalsToUnify", resources, new String[]{"Iron", "Gold", "Copper", "Tin", "Silver", "Lead", "Nickel", "Platinum", "Aluminum", "Aluminium", "Ardite", "Cobalt", "Osmium", "Mithril", "Zinc", "Invar", "Steel", "Bronze", "Electrum", "Brass"}, "list of things to do unifying things.\n")));
+    public static final Set<String> childrenOfMetals = Collections.unmodifiableSet(trimmedSet(config.getStringList("childrenOfMetals", resources, new String[]{"ore", "dustTiny", "chunk", "dust", "nugget", "ingot", "block", "plate", "gear"}, "what kind of child do you want to make a standard?\n")));
     public static final List<String> resourceBlackList = Arrays.asList(config.getStringList("resourceBlackList", resources, new String[]{"Aluminium"}, "resources to be black-listed.\nthis exists to avoid duplicates.\nthis affect the API."));
     public static final List<String> recipeToIgnoreList = Arrays.asList(config.getStringList("recipeToIgnoreList", resources, new String[]{}, "Outputs of recipes that Crafting Integration should not touch.\nFormat: modid:item#meta"));
     public static final List<String> furnaceInputsToIgnore = Arrays.asList(config.getStringList("furnaceInputsToIgnore", resources, new String[]{}, "Inputs (modid:item#meta) that Furnace Integration must not touch."));
@@ -88,7 +88,7 @@ public final class Config
     public static final boolean registerNewCraftingIngredientsAsItemStacks = config.getBoolean("registerNewCraftingIngredientsAsItemStacks", general, false, "If enabled, ingredients of all new recipes created by Crafting Integration will be registered as ItemStacks.\nEnable this if you don't like cycling through possibilities in NEI.");
     public static final List<String> recipeToRemoveList = Arrays.asList(config.getStringList("recipeToRemoveList", resources, new String[]{}, "Recipes that should be removed before the unification.\nFormat: modid:item#meta (или regex по имени предмета, см. treatRecipeToRemoveAsRegex)"));
     public static final boolean treatRecipeToRemoveAsRegex = config.getBoolean("treatRecipeToRemoveAsRegex", resources, false, "Treat recipeToRemoveList entries as regular expressions matched against the output item registry name.");
-    public static final Set<String> ignoreModIdRecipes = Collections.unmodifiableSet(Sets.newLinkedHashSet(Arrays.asList(config.getStringList("ignoreModIdRecipes", resources, new String[]{"oreshrubs"}, "Crafting Integration will ignore recipes whose class package contains these mod ids."))));
+    public static final Set<String> ignoreModIdRecipes = Collections.unmodifiableSet(trimmedSet(config.getStringList("ignoreModIdRecipes", resources, new String[]{"oreshrubs"}, "Crafting Integration will ignore recipes whose class package contains these mod ids.")));
     public static final Map<String, Set<String>> customUnifiedResources = Collections.unmodifiableMap(getCustomUnifiedResourcesMap());
 
     // modules
@@ -218,6 +218,11 @@ public final class Config
      * {@code "Obsidian: dustTiny | dust"} (люди так пишут) давала kind'ы с пробелами,
      * и кастомная унификация молча не срабатывала: {@code dustTiny Obsidian} не находится.
      */
+    private static Set<String> trimmedSet(final String[] values)
+    {
+        return trimSet(values);
+    }
+
     private static Set<String> trimSet(final String[] values)
     {
         final Set<String> result = Sets.newLinkedHashSet();

@@ -143,6 +143,7 @@ public final class UniOreDictionary implements IDependence
             return;
         final int mainEntryHash = MetaItem.get(mainEntry);
         final int oreDictId = getId(oreDictName);
+        boolean removed = false;
         for (int id : ids) {
             if (oreDictId == id)
                 continue;
@@ -150,9 +151,16 @@ public final class UniOreDictionary implements IDependence
             if (oreDictEntries == null)
                 continue;
             for (Iterator<ItemStack> oreDictEntriesIterator = oreDictEntries.iterator(); oreDictEntriesIterator.hasNext(); )
-                if (mainEntryHash == MetaItem.get(oreDictEntriesIterator.next()))
+                if (mainEntryHash == MetaItem.get(oreDictEntriesIterator.next())) {
                     oreDictEntriesIterator.remove();
+                    removed = true;
+                }
         }
+        // stackToId строится при регистрации и после удалений устаревает: без пересборки
+        // OreDictionary.getOreIDs(stack) продолжал сообщать id записи, из которой предмет
+        // только что убрали, и моды (в том числе проверяющие дубликаты) видели старое состояние.
+        if (removed)
+            OreDictionary.rebakeMap();
     }
 
     public static Integer getId(final String oreDictName)
