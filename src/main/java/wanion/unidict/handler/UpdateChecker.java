@@ -97,13 +97,15 @@ public final class UpdateChecker
             if (!isNewer(tag)) {
                 // Полезно для диагностики: строка в логе подтверждает, что запрос
                 // к GitHub прошёл и версии сравнились.
-                logInfo("[UniDict] Проверка обновлений: установлена актуальная версия {} (последний релиз {}).",
-                        displayVersion(Reference.MOD_VERSION), displayVersion(tag));
+                logInfo("Проверка обновлений: установлена актуальная версия UniDict {} (последний релиз {}).",
+                        shortVersion(Reference.MOD_VERSION), shortVersion(tag));
                 return;
             }
             final String page = release.has("html_url") && !release.get("html_url").isJsonNull() ? release.get("html_url").getAsString() : RELEASES_PAGE;
-            logInfo("[UniDict] Доступна новая версия {}, у вас {}. Скачать: {}",
-                    displayVersion(tag), displayVersion(Reference.MOD_VERSION), page);
+            // Уровень WARN, а не INFO: сообщение должны видеть в консоли, а не терять
+            // среди строк загрузки. Формат: «версия UniDict: vX (у вас vY) Скачать: URL».
+            logWarn("Доступна новая версия UniDict: {} (у вас {}) Скачать: {}",
+                    shortVersion(tag), shortVersion(Reference.MOD_VERSION), page);
             if (FMLCommonHandler.instance().getSide().isClient())
                 UpdateNoticeHandler.queue(tag, page);
         } catch (Throwable throwable) {
@@ -116,18 +118,18 @@ public final class UpdateChecker
     }
 
     /**
-     * Приводит версию к виду, который видит пользователь:
-     * {@code 1.7.10-2.9.85} и {@code v2.9.86} → {@code UniDict-v2.9.85} / {@code UniDict-v2.9.86}.
+     * Короткая версия для сообщений: {@code 1.7.10-2.9.106} и {@code v2.9.106} → {@code v2.9.106}.
+     * Префикс Minecraft и повтор названия мода в строке лога не нужны.
      */
-    static String displayVersion(final String version)
+    static String shortVersion(final String version)
     {
         String value = version == null ? "" : version.trim();
         value = MC_PREFIX.matcher(value).replaceFirst("");
         if (value.isEmpty())
-            return "UniDict-v?";
+            return "v?";
         if (!value.startsWith("v") && !value.startsWith("V"))
             value = "v" + value;
-        return "UniDict-" + value;
+        return value;
     }
 
     /**
@@ -173,6 +175,12 @@ public final class UpdateChecker
     {
         if (UniDict.getLogger() != null)
             UniDict.getLogger().info(message, arguments);
+    }
+
+    private static void logWarn(final String message, final Object... arguments)
+    {
+        if (UniDict.getLogger() != null)
+            UniDict.getLogger().warn(message, arguments);
     }
 
     private static void logDebug(final String message)

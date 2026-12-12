@@ -83,13 +83,13 @@ public final class UpdateNoticeHandler
                 .setColor(EnumChatFormatting.AQUA)
                 .setUnderlined(true)
                 .setChatClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, page))
-                .setChatHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ChatComponentText("Открыть страницу релиза " + UpdateChecker.displayVersion(tag)))));
+                .setChatHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ChatComponentText("Открыть страницу релиза " + UpdateChecker.shortVersion(tag)))));
 
         final IChatComponent prefix = new ChatComponentText("[UniDict] ");
         prefix.setChatStyle(new ChatStyle().setColor(EnumChatFormatting.GOLD));
 
-        final IChatComponent text = new ChatComponentText("Доступна новая версия " + UpdateChecker.displayVersion(tag)
-                + ", у вас " + UpdateChecker.displayVersion(Reference.MOD_VERSION) + ". Скачать: ");
+        final IChatComponent text = new ChatComponentText("Доступна новая версия UniDict: " + UpdateChecker.shortVersion(tag)
+                + " (у вас " + UpdateChecker.shortVersion(Reference.MOD_VERSION) + ") Скачать: ");
 
         final IChatComponent message = new ChatComponentText("");
         message.appendSibling(prefix);
