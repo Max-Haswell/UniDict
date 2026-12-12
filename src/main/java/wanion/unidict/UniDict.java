@@ -154,8 +154,12 @@ public final class UniDict
                 final Class<?> mayBeAModule = Class.forName(asmData.getClassName());
                 if (mayBeAModule != AbstractModule.class && AbstractModule.class.isAssignableFrom(mayBeAModule))
                     moduleHandler.addModule((AbstractModule) mayBeAModule.newInstance());
-            } catch (ClassNotFoundException | IllegalAccessException | InstantiationException e) {
-                logger.error("Cannot load ", asmData.getClassName(), e);
+            } catch (Throwable e) {
+                // Не только ClassNotFoundException: статический инициализатор чужого модуля
+                // может бросить ExceptionInInitializerError или NoClassDefFoundError (нет
+                // необязательной зависимости). Раньше такой Error не ловился и обрывал
+                // preInit всего UniDict — мод просто не загружался.
+                logger.error("Cannot load module " + asmData.getClassName(), e);
             }
         });
         // Сторонние интеграции: @UniDict.Integration на наследнике AbstractIntegrationThread.
@@ -164,8 +168,8 @@ public final class UniDict
                 final Class<?> mayBeAnIntegration = Class.forName(asmData.getClassName());
                 if (AbstractIntegrationThread.class.isAssignableFrom(mayBeAnIntegration))
                     IntegrationModule.registerIntegration(mayBeAnIntegration.asSubclass(AbstractIntegrationThread.class));
-            } catch (ClassNotFoundException e) {
-                logger.error("Cannot load integration ", asmData.getClassName(), e);
+            } catch (Throwable e) {
+                logger.error("Cannot load integration " + asmData.getClassName(), e);
             }
         });
         return moduleHandler;

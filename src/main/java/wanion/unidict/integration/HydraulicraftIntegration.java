@@ -64,12 +64,18 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
             if (!(fluidRecipe instanceof FluidShapelessOreRecipe))
                 continue;
             ItemStack correctOutput = resourceHandler.getMainItemStack(fluidRecipe.getRecipeOutput());
+            // У рецепта может не быть выхода: FluidShapelessOreRecipe с null-выходом
+            // затем роняет NEI и обработчики крафта.
+            if (correctOutput == null)
+                continue;
             final Object[] inputArray = fluidRecipe.getInputItems();
             // inputArray может быть пустым, а элемент — не ItemStack: раньше это давало
             // ArrayIndexOutOfBounds / ClassCastException и роняло всю интеграцию.
             if (inputArray == null || inputArray.length == 0)
                 continue;
             final Object input = inputArray[0];
+            if (input == null)
+                continue;
             final long inputKind = resourceHelper.get(input);
             final long outputKind = resourceHelper.get(correctOutput);
             // getMainItemStack() возвращает ИСХОДНЫЙ стек, если предмет не ресурсный:
@@ -82,7 +88,15 @@ final class HydraulicraftIntegration extends AbstractIntegrationThread
             final Object newInput = onlyOutputItemStack ? mainStackOfInput(input) : oreNameOrDefaultInput(input);
             if (newInput == null)
                 continue;
-            newRecipes.add(new FluidShapelessOreRecipe(correctOutput, newInput).setPressure(fluidRecipe.getPressure()).setCraftingTime(fluidRecipe.getCraftingTime()));
+            try {
+                newRecipes.add(new FluidShapelessOreRecipe(correctOutput, newInput).setPressure(fluidRecipe.getPressure()).setCraftingTime(fluidRecipe.getCraftingTime()));
+            } catch (Exception e) {
+                // Раньше исключение на одном рецепте обрывало обработку всего списка:
+                // остальные рецепты оставались неунифицированными, а лог говорил лишь
+                // «интеграция упала». Теперь проблемный рецепт остаётся как есть.
+                UniDict.getLogger().warn(threadName + "couldn't rebuild a Hydraulicraft recipe, the original one is kept: " + e);
+                continue;
+            }
             fluidRecipeIterator.remove();
         }
         hydrauliCraftRecipeList.addAll(newRecipes);
