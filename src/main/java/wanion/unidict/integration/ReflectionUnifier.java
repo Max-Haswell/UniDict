@@ -207,7 +207,12 @@ final class ReflectionUnifier
             try {
                 map.clear();
                 map.putAll(rebuilt);
-            } catch (UnsupportedOperationException ignored) {
+            } catch (RuntimeException ignored) {
+                // Не только UnsupportedOperationException: TreeMap с ключом, у которого
+                // сменился тип/сравнимость, бросает ClassCastException, а карта, не
+                // принимающая null, — IllegalArgumentException. Раньше в этом случае
+                // map.clear() уже был выполнен, putAll падал, и реестр оставался ПУСТЫМ:
+                // все рецепты мода пропадали. Теперь содержимое восстанавливается.
                 counter[0] = before;
                 try {
                     map.putAll(original);

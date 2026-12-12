@@ -232,9 +232,21 @@ public final class UniResourceHandler
             final TIntObjectMap<UniResourceContainer> kindMap = new TIntObjectHashMap<>();
             kinds.forEach(kindName -> {
                 final int kind = Resource.getKindOfName(kindName);
-                kindMap.put(kind, new UniResourceContainer(kindName + resourceName, kind));
+                // kind == 0 — такого kind'а нет (теоретически возможно, если карту
+                // kinds чистили после регистрации); раньше контейнер создавался с 0.
+                if (kind == 0)
+                    return;
+                try {
+                    kindMap.put(kind, new UniResourceContainer(kindName + resourceName, kind));
+                } catch (RuntimeException e) {
+                    // Одна «пропавшая» запись OreDict (другой мод удалил её между
+                    // построением паттерна и созданием контейнера) раньше роняла init()
+                    // целиком — мод не загружался. Теперь пропускается только она.
+                    UniDict.getLogger().warn("UniDict: could not create the resource container \"" + kindName + resourceName + "\", skipping: " + e);
+                }
             });
-            apiResourceMap.put(resourceName, new Resource(resourceName, kindMap));
+            if (!kindMap.isEmpty())
+                apiResourceMap.put(resourceName, new Resource(resourceName, kindMap));
         });
         Config.metalsToUnify.stream().filter(apiResourceMap::containsKey).forEach(resourceName -> resourceMap.put(resourceName, apiResourceMap.get(resourceName).filteredClone(childrenOfMetals).setSortOfChildren(true)));
         if (!Config.customUnifiedResources.isEmpty()) {
@@ -262,7 +274,11 @@ public final class UniResourceHandler
             resourceMap.remove(blackListedResource);
             apiResourceMap.remove(blackListedResource);
         }
-        apiResourceMap.values().parallelStream().forEach(Resource::updateEntries);
+        // Последовательно: updateEntries() прячет предметы в NEI (там обычный List),
+        // сортирует живые списки OreDict и меняет общие контейнеры. Параллельный обход
+        // мог дать ConcurrentModificationException в NEI и нестабильный порядок
+        // «главных» предметов.
+        apiResourceMap.values().forEach(Resource::updateEntries);
         Resource customResource;
         for (String customEntry : Config.customUnifiedResources.keySet())
             if ((customResource = resourceMap.get(customEntry)) != null)
