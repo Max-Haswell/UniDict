@@ -40,8 +40,14 @@ public final class UniResourceContainer
 
     public UniResourceContainer(@Nonnull final String name, final int kind)
     {
-        if ((entries = UniOreDictionary.get(this.id = UniOreDictionary.getId(this.name = name))) == null)
-            throw new RuntimeException("Something may have broken the Ore Dictionary!");
+        this.name = name;
+        // getId() отдаёт Integer и null, если записи нет: раньше авто-распаковка в int
+        // давала голый NullPointerException вместо понятного сообщения (например, когда
+        // customUnifiedResources ссылается на несуществующую запись).
+        final Integer oreDictId = UniOreDictionary.getId(name);
+        if (oreDictId == null || (entries = UniOreDictionary.get(oreDictId)) == null)
+            throw new RuntimeException("UniDict: ore dictionary entry \"" + name + "\" does not exist (something broke the Ore Dictionary).");
+        this.id = oreDictId;
         this.kind = kind;
         initialSize = entries.size();
     }

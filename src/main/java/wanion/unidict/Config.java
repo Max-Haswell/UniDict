@@ -191,8 +191,13 @@ public final class Config
         final String kindName = WordUtils.capitalize(rawKindName);
         final String[] ownerOfEveryKind = config.getStringList("ownerOfEvery" + kindName, resources, new String[]{"ThermalFoundation", "minecraft", "IC2", "TConstruct", "Mekanism", "Magneticraft"}, "entries of kind \"" + kindName + "\" will be sorted according to the modID list below\nmust be the exact modID.\n");
         final TObjectIntMap<String> ownerOfEveryThingMap = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
-        for (int i = 0; i < ownerOfEveryKind.length; i++)
-            ownerOfEveryThingMap.put(ownerOfEveryKind[i], i);
+        // Пробелы вокруг modId (обычное дело после ручной правки cfg) раньше ломали
+        // приоритет молча: " IC2" не равен "IC2". Пустые строки пропускаются.
+        for (int i = 0; i < ownerOfEveryKind.length; i++) {
+            final String modId = ownerOfEveryKind[i] == null ? "" : ownerOfEveryKind[i].trim();
+            if (!modId.isEmpty())
+                ownerOfEveryThingMap.put(modId, i);
+        }
         return ownerOfEveryThingMap;
     }
 
@@ -200,9 +205,30 @@ public final class Config
     {
         final String[] ownerOfEveryThing = config.getStringList("ownerOfEveryThing", resources, new String[]{"ThermalFoundation", "minecraft", "IC2", "TConstruct", "Mekanism", "Magneticraft"}, "all the entries will be sorted according to the modID list below\nmust be the exact modID.\n");
         final TObjectIntMap<String> ownerOfEveryThingMap = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
-        for (int i = 0; i < ownerOfEveryThing.length; i++)
-            ownerOfEveryThingMap.put(ownerOfEveryThing[i], i);
+        for (int i = 0; i < ownerOfEveryThing.length; i++) {
+            final String modId = ownerOfEveryThing[i] == null ? "" : ownerOfEveryThing[i].trim();
+            if (!modId.isEmpty())
+                ownerOfEveryThingMap.put(modId, i);
+        }
         return ownerOfEveryThingMap;
+    }
+
+    /**
+     * Убирает пробелы вокруг элементов и пустые элементы. Раньше строка
+     * {@code "Obsidian: dustTiny | dust"} (люди так пишут) давала kind'ы с пробелами,
+     * и кастомная унификация молча не срабатывала: {@code dustTiny Obsidian} не находится.
+     */
+    private static Set<String> trimSet(final String[] values)
+    {
+        final Set<String> result = Sets.newLinkedHashSet();
+        for (final String value : values) {
+            if (value == null)
+                continue;
+            final String trimmed = value.trim();
+            if (!trimmed.isEmpty())
+                result.add(trimmed);
+        }
+        return result;
     }
 
     private static Map<String, Set<String>> getCustomUnifiedResourcesMap()
@@ -212,8 +238,9 @@ public final class Config
         for (String customUnifiedResource : config.getStringList("customUnifiedResources", resources, new String[]{"Obsidian:dustTiny|dust", "Stone:dust"}, "Here you can put a list to custom unify them.\nmay break some recipes.\nmust be in this format \"ResourceName:kind1|kind2|...\".\nif you put gems here, be aware that it will include the \"block\" of that gem too.")) {
             int baseSeparatorIndex;
             Set<String> kindSet;
-            if ((baseSeparatorIndex = customUnifiedResource.indexOf(':')) != -1 && !(kindSet = Sets.newLinkedHashSet(Arrays.asList(splitPattern.split(customUnifiedResource.substring(baseSeparatorIndex + 1, customUnifiedResource.length()))))).isEmpty())
-                customUnifiedResources.put(customUnifiedResource.substring(0, baseSeparatorIndex), kindSet);
+            if ((baseSeparatorIndex = customUnifiedResource.indexOf(':')) != -1
+                    && !(kindSet = trimSet(splitPattern.split(customUnifiedResource.substring(baseSeparatorIndex + 1, customUnifiedResource.length())))).isEmpty())
+                customUnifiedResources.put(customUnifiedResource.substring(0, baseSeparatorIndex).trim(), kindSet);
         }
         return customUnifiedResources;
     }
