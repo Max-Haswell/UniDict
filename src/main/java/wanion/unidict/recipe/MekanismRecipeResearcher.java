@@ -21,6 +21,7 @@ import wanion.unidict.helper.RecipeHelper;
 import wanion.unidict.resource.ResourceHandler;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,12 +66,15 @@ public final class MekanismRecipeResearcher implements IRecipeResearcher<IRecipe
     }
 
     @Override
-    @Nonnull
+    @Nullable
     public ShapedOreRecipe getNewShapedRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final Object[] raw = shapedInput(recipe);
         final Object[] replaced = new Object[raw.length];
         final int firstChar = firstCharacterIndex(raw);
+        // Нет ни одной ячейки-ингредиента — из такой сетки получился бы рецепт «из ничего».
+        if (firstChar >= raw.length)
+            return null;
         for (int i = 0; i < firstChar; i++)
             replaced[i] = raw[i];
         for (int i = firstChar; i + 1 < raw.length; i += 2) {
@@ -81,18 +85,20 @@ public final class MekanismRecipeResearcher implements IRecipeResearcher<IRecipe
     }
 
     @Override
-    @Nonnull
+    @Nullable
     public ShapedOreRecipe getNewShapedFromShapelessRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final Object[] newRecipeInputs = new Object[9];
         final List<Object> ingredients = shapelessIngredients(recipe);
         for (int i = 0; i < ingredients.size() && i < 9; i++)
             newRecipeInputs[i] = unify(ingredients.get(i), resourceHandler, uniOreDictionary);
+        if (!hasAnyInput(newRecipeInputs))
+            return null;
         return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(newRecipeInputs));
     }
 
     @Override
-    @Nonnull
+    @Nullable
     public ShapelessOreRecipe getNewShapelessRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final List<Object> inputs = new ArrayList<>();
@@ -101,11 +107,13 @@ public final class MekanismRecipeResearcher implements IRecipeResearcher<IRecipe
             if (unified instanceof ItemStack ? ((ItemStack) unified).getItem() != null : unified != null)
                 inputs.add(unified);
         }
+        if (inputs.isEmpty())
+            return null;
         return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), inputs.toArray());
     }
 
     @Override
-    @Nonnull
+    @Nullable
     public ShapelessOreRecipe getNewShapelessFromShapedRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final List<Object> inputs = new ArrayList<>();
@@ -114,6 +122,8 @@ public final class MekanismRecipeResearcher implements IRecipeResearcher<IRecipe
             if (unified instanceof ItemStack ? ((ItemStack) unified).getItem() != null : unified != null)
                 inputs.add(unified);
         }
+        if (inputs.isEmpty())
+            return null;
         return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), inputs.toArray());
     }
 
@@ -229,4 +239,17 @@ public final class MekanismRecipeResearcher implements IRecipeResearcher<IRecipe
             return null;
         }
     }
+
+    /**
+     * Есть ли в сетке хотя бы один непустой вход. Если нет — рецепт получился бы
+     * без ингредиентов (крафт «из ничего»), поэтому такой рецепт не создаётся.
+     */
+    private static boolean hasAnyInput(@Nonnull final Object[] inputs)
+    {
+        for (final Object input : inputs)
+            if (input != null)
+                return true;
+        return false;
+    }
+
 }

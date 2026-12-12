@@ -22,6 +22,7 @@ import wanion.unidict.helper.RecipeHelper;
 import wanion.unidict.resource.ResourceHandler;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -59,7 +60,7 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
     }
 
     @Override
-    @Nonnull
+    @Nullable
     public ShapedOreRecipe getNewShapedRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final Object[] newRecipeInputs = new Object[9];
@@ -78,12 +79,16 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
                 newRecipeInputs[row * 3 + col] = bufferOreName != null ? bufferOreName : input;
             }
         }
+        // Пустая сетка (все входы потерялись при унификации) даёт рецепт
+        // без ингредиентов — предмет крафтился из ничего.
+        if (!hasAnyInput(newRecipeInputs))
+            return null;
         return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));
     }
 
     @SuppressWarnings("unchecked")
     @Override
-    @Nonnull
+    @Nullable
     public ShapedOreRecipe getNewShapedFromShapelessRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final Object[] newRecipeInputs = new Object[9];
@@ -91,12 +96,16 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
         String bufferOreName;
         for (int i = 0; i < recipeInputs.size(); i++)
             newRecipeInputs[i] = (bufferOreName = resourceHandler.getContainerName(recipeInputs.get(i))) != null ? bufferOreName : recipeInputs.get(i);
+        // Пустая сетка (все входы потерялись при унификации) даёт рецепт
+        // без ингредиентов — предмет крафтился из ничего.
+        if (!hasAnyInput(newRecipeInputs))
+            return null;
         return new ShapedOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.rawShapeToShape(RecipeHelper.itemStacksOnly(newRecipeInputs, resourceHandler)));
     }
 
     @SuppressWarnings("unchecked")
     @Override
-    @Nonnull
+    @Nullable
     public ShapelessOreRecipe getNewShapelessRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final List<Object> inputs = new ArrayList<>();
@@ -106,11 +115,16 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
                 inputs.add((bufferOreName = uniOreDictionary.getName(itemStack)) != null ? bufferOreName : itemStack);
             }
         });
+        // Если после унификации не осталось ни одного входа, ShapelessOreRecipe
+        // получался без ингредиентов — предмет крафтился из ничего. Такой рецепт
+        // не создаём: CraftingIntegration вернёт исходный рецепт.
+        if (inputs.isEmpty())
+            return null;
         return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(inputs.toArray(), resourceHandler));
     }
 
     @Override
-    @Nonnull
+    @Nullable
     public ShapelessOreRecipe getNewShapelessFromShapedRecipe(@Nonnull final IRecipe recipe, @Nonnull final ResourceHandler resourceHandler, @Nonnull final UniOreDictionary uniOreDictionary)
     {
         final List<Object> inputs = new ArrayList<>();
@@ -120,6 +134,24 @@ public final class VanillaRecipeResearcher implements IRecipeResearcher<ShapedRe
                 inputs.add((bufferOreName = uniOreDictionary.getName(itemStack)) != null ? bufferOreName : itemStack);
             }
         }
+        // Если после унификации не осталось ни одного входа, ShapelessOreRecipe
+        // получался без ингредиентов — предмет крафтился из ничего. Такой рецепт
+        // не создаём: CraftingIntegration вернёт исходный рецепт.
+        if (inputs.isEmpty())
+            return null;
         return new ShapelessOreRecipe(resourceHandler.getMainItemStack(recipe.getRecipeOutput()), RecipeHelper.itemStacksOnly(inputs.toArray(), resourceHandler));
     }
+
+    /**
+     * Есть ли в сетке хотя бы один непустой вход. Если нет — рецепт получился бы
+     * без ингредиентов (крафт «из ничего»), поэтому такой рецепт не создаётся.
+     */
+    private static boolean hasAnyInput(@Nonnull final Object[] inputs)
+    {
+        for (final Object input : inputs)
+            if (input != null)
+                return true;
+        return false;
+    }
+
 }

@@ -158,12 +158,22 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 					final IRecipe recipe = recipeList.get(0);
 					final boolean isShapeless = shapelessResearcherMap.containsKey(recipe.getClass());
 					final IRecipeResearcher<? extends IRecipe, ? extends IRecipe> recipeResearcher = !isShapeless ? shapedResearcherMap.get(recipe.getClass()) : shapelessResearcherMap.get(recipe.getClass());
+					final IRecipe newRecipe;
 					if (recipe.getRecipeSize() == 9)
-						recipes.add(isShapeless ? recipeResearcher.getNewShapedFromShapelessRecipe(recipe, resourceHandler, uniOreDictionary) : recipeResearcher.getNewShapedRecipe(recipe, resourceHandler, uniOreDictionary));
+						newRecipe = isShapeless ? recipeResearcher.getNewShapedFromShapelessRecipe(recipe, resourceHandler, uniOreDictionary) : recipeResearcher.getNewShapedRecipe(recipe, resourceHandler, uniOreDictionary);
 					else if (recipe.getRecipeSize() == 1)
-						recipes.add(isShapeless ? recipeResearcher.getNewShapelessRecipe(recipe, resourceHandler, uniOreDictionary) : recipeResearcher.getNewShapelessFromShapedRecipe(recipe, resourceHandler, uniOreDictionary));
+						newRecipe = isShapeless ? recipeResearcher.getNewShapelessRecipe(recipe, resourceHandler, uniOreDictionary) : recipeResearcher.getNewShapelessFromShapedRecipe(recipe, resourceHandler, uniOreDictionary);
 					else
-						recipes.add(isShapeless ? recipeResearcher.getNewShapelessRecipe(recipe, resourceHandler, uniOreDictionary) : recipeResearcher.getNewShapedRecipe(recipe, resourceHandler, uniOreDictionary));
+						newRecipe = isShapeless ? recipeResearcher.getNewShapelessRecipe(recipe, resourceHandler, uniOreDictionary) : recipeResearcher.getNewShapedRecipe(recipe, resourceHandler, uniOreDictionary);
+					// null — исследователь не смог построить замену (например, все входы
+					// потерялись). Раньше в список рецептов попадал null (NPE у всех, кто
+					// обходит CraftingManager), теперь остаётся исходный рецепт.
+					if (newRecipe != null)
+						recipes.add(newRecipe);
+					else {
+						recipes.add(recipe);
+						UniDict.getLogger().warn(threadName + "couldn't rebuild a recipe group, the original recipe is kept.");
+					}
 					} catch (Exception e) {
 						// Группа уже удалена из живого списка рецептов, а замена не создана.
 						// Возвращаем исходный рецепт, иначе вся группа пропадает из игры.
