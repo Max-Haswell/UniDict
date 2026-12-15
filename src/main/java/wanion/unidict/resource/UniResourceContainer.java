@@ -137,6 +137,8 @@ public final class UniResourceContainer
         if (Config.keepOneEntry && Config.keepOneEntryDisableHideFromNEI && !isKeepOneEntryAllowed())
             return;
         final TIntSet neiItemBlackSet = UniResourceHandler.getNEIItemBlackSet();
+        // Записи с «любым уроном» (#32767) сравниваются по id предмета.
+        final TIntSet neiItemBlackItemSet = UniResourceHandler.getNEIItemBlackItemSet();
         // keepOneEntry() оставляет записи модов из keepOneEntryModBlackList (это и есть
         // смысл опции). Раньше autoHideInNEI прятал их вместе с остальными: предмет
         // оставался в OreDict, но игрок его в NEI не видел — опция «оставить» работала
@@ -147,7 +149,7 @@ public final class UniResourceContainer
                 keepForMods.add(MetaItem.get(keepStack));
         entries.subList(1, entries.size()).forEach(itemStack -> {
             final int hash = MetaItem.get(itemStack);
-            if (!neiItemBlackSet.contains(hash) && !keepForMods.contains(hash))
+            if (!neiItemBlackSet.contains(hash) && !neiItemBlackItemSet.contains(hash & 0xFFFF) && !keepForMods.contains(hash))
                 NEIHelper.hide(itemStack);
         });
     }

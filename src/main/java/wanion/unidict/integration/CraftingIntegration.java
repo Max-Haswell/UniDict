@@ -59,6 +59,11 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 	private final Map<Class<? extends IRecipe>, IRecipeResearcher<? extends IRecipe, ? extends IRecipe>> shapelessResearcherMap = new IdentityHashMap<>();
 	private final TIntSet outputsToIgnore = new TIntHashSet();
 	private final TIntSet outputsToRemove = new TIntHashSet();
+	// «#32767» (OreDictionary.WILDCARD_VALUE) означает «любой урон»: точное сравнение
+	// хешей такие записи в конфиге никогда не находило, поэтому для них держим
+	// отдельный набор id предметов (младшие 16 бит хеша — это id предмета).
+	private final TIntSet ignoredItemIds = new TIntHashSet();
+	private final TIntSet removedItemIds = new TIntHashSet();
 	private final List<Pattern> recipeToRemovePatterns = new ArrayList<>();
 
 	CraftingIntegration()
@@ -79,7 +84,11 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 			researcher.getShapedRecipeClasses().forEach(shapedRecipeClass -> shapedResearcherMap.put(shapedRecipeClass, researcher));
 			researcher.getShapelessRecipeClasses().forEach(shapelessRecipeClass -> shapelessResearcherMap.put(shapelessRecipeClass, researcher));
 		});
-		Util.stringListToItemStackList(Config.recipeToIgnoreList).forEach(itemStack -> outputsToIgnore.add(MetaItem.get(itemStack)));
+		Util.stringListToItemStackList(Config.recipeToIgnoreList).forEach(itemStack -> {
+			outputsToIgnore.add(MetaItem.get(itemStack));
+			if (itemStack.getItemDamage() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE)
+				ignoredItemIds.add(MetaItem.get(itemStack) & 0xFFFF);
+		});
 		if (Config.treatRecipeToRemoveAsRegex) {
 			for (final String regex : Config.recipeToRemoveList) {
 				if (regex == null || regex.isEmpty())
@@ -91,7 +100,11 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 				}
 			}
 		} else
-			Util.stringListToItemStackList(Config.recipeToRemoveList).forEach(itemStack -> outputsToRemove.add(MetaItem.get(itemStack)));
+			Util.stringListToItemStackList(Config.recipeToRemoveList).forEach(itemStack -> {
+				outputsToRemove.add(MetaItem.get(itemStack));
+				if (itemStack.getItemDamage() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE)
+					removedItemIds.add(MetaItem.get(itemStack) & 0xFFFF);
+			});
 	}
 
 	/**
@@ -210,7 +223,7 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 	{
 		if (output == null)
 			return false;
-		if (outputsToRemove.contains(MetaItem.get(output)))
+		if (outputsToRemove.contains(MetaItem.get(output)) || removedItemIds.contains(MetaItem.get(output) & 0xFFFF))
 			return true;
 		return matchesRemovePattern(output);
 	}
@@ -237,7 +250,7 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 	private boolean isIgnoredOutput(@Nonnull final IRecipe recipe)
 	{
 		final ItemStack output = recipe.getRecipeOutput();
-		return output != null && outputsToIgnore.contains(MetaItem.get(output));
+		return output != null && (outputsToIgnore.contains(MetaItem.get(output)) || ignoredItemIds.contains(MetaItem.get(output) & 0xFFFF));
 	}
 
 	/**

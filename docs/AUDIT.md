@@ -243,6 +243,16 @@
 | 96 | `plugin/crafttweaker/...applyShapedTemplate` | Шаблон, у которого все ячейки пустые (или разрешились в `null`), создавал `ShapedOreRecipe` **без ингредиентов** — предмет крафтился из ничего. В shapeless-шаблоне проверка `concrete.isEmpty()` была, в shaped — нет | Сетка без единого входа пропускается, в лог пишется количество таких пропусков |
 | 97 | `plugin/crafttweaker/...applyShapedTemplate`, `applyShapelessTemplate` | Обход ресурсов был обёрнут в один `try` на весь шаблон: исключение на одном ресурсе обрывало шаблон, часть рецептов уже была добавлена, но `template.applied` оставался `false` — после перезагрузки скриптов те же рецепты добавлялись **повторно** (дубликаты в NEI и в крафте) | Каждый ресурс обрабатывается в своём `try/catch`: сбойный пропускается с сообщением, остальные добавляются, шаблон считается применённым |
 
+## Двадцать девятый проход (списки игнорирования: любой урон, неизвестные kind'ы)
+
+Проверялось на реальном списке модов сервера (AE2, IC2 + Industrial Upgrade, Mekanism CE, NuclearCraft, Railcraft, Forestry, Tinkers' Construct, TE/TF, Ender IO, IE, Draconic Evolution, MineFactory Reloaded и др.) — все modid в `Config`/`IntegrationModule` сверены с `mcmod.info` модов: `abyssalcraft`, `Eln`, `EnderIO`, `Steamcraft`, `foundry`, `HydCraft`, `ImmersiveEngineering`, `Mekanism`, `NuclearCraft`, `Railcraft`, `TConstruct`, `ThermalExpansion`, `appliedenergistics2`, `Forestry`, `IC2`, `Magneticraft`, `NotEnoughItems`. Интеграции отсутствующих модов не запускаются (флаги `Config` умножаются на `isModLoaded`).
+
+| № | Файл | Проблема | Как исправлено |
+|---:|---|---|---|
+| 98 | `integration/CraftingIntegration`, `FurnaceIntegration` | В `recipeToIgnoreList`/`recipeToRemoveList`/`furnaceInputsToIgnore`/`furnaceOutputsToIgnore` запись `modid:item#32767` (`OreDictionary.WILDCARD_VALUE`, «любой урон») **никогда не совпадала**: сравнение шло по точному хешу `id \| ((damage+1) << 16)`, а у wildcard-стека хеш равен просто `id`. Опция молча не работала | Для wildcard-записей заводятся наборы id предметов (младшие 16 бит хеша); проверка идёт по точному хешу **или** по id предмета |
+| 99 | `resource/UniResourceHandler.getNEIItemBlackSet` | То же для `autoHideInNEIItemBlackList`: `modid:item#32767` не совпадал ни с одним предметом, и предмет, который пользователь просил **не** прятать, всё равно исчезал из NEI | Добавлен набор id предметов для wildcard-записей; `UniResourceContainer.removeBadEntriesFromNEI` учитывает его вместе с точным хешем |
+| 100 | `resource/UniResourceHandler.getKindBlackSet` | `Resource.getKindOfName(...)` возвращает `0` для неизвестного имени (опечатка или другой регистр: `Ore` вместо `ore`), и `0` молча попадал в набор — запись `autoHideInNEIBlackList` не работала без единого сообщения | Неизвестные kind'ы пропускаются с предупреждением, в набор попадают только существующие |
+
 ## Регрессии, найденные уже в релизах
 
 | № | Версия | Проблема | Как исправлено |

@@ -43,6 +43,7 @@ public final class UniResourceHandler
     private static final TIntSet kindBlackSet = new TIntHashSet();
     private static boolean kindBlackSetInitialized = false;
     private static final TIntSet neiItemBlackSet = new TIntHashSet();
+    private static final TIntSet neiItemBlackItemSet = new TIntHashSet();
     private static boolean neiItemBlackSetInitialized = false;
     private static boolean hasInit;
     private final Map<String, Resource> apiResourceMap = new THashMap<>();
@@ -411,16 +412,42 @@ public final class UniResourceHandler
     {
         if (!neiItemBlackSetInitialized) {
             neiItemBlackSetInitialized = true;
-            Util.stringListToItemStackList(Config.hideInNEIItemBlackList).forEach(itemStack -> neiItemBlackSet.add(MetaItem.get(itemStack)));
+            Util.stringListToItemStackList(Config.hideInNEIItemBlackList).forEach(itemStack -> {
+                neiItemBlackSet.add(MetaItem.get(itemStack));
+                // «#32767» = любой урон: раньше такая запись не совпадала ни с одним
+                // предметом, то есть предмет всё равно прятался в NEI.
+                if (itemStack.getItemDamage() == OreDictionary.WILDCARD_VALUE)
+                    neiItemBlackItemSet.add(MetaItem.get(itemStack) & 0xFFFF);
+            });
         }
         return neiItemBlackSet;
+    }
+
+    /**
+     * id предметов из {@code autoHideInNEIItemBlackList}, записанных с «любым уроном»
+     * ({@code #32767}). Младшие 16 бит ключа {@link MetaItem} — это id предмета.
+     */
+    static TIntSet getNEIItemBlackItemSet()
+    {
+        getNEIItemBlackSet();
+        return neiItemBlackItemSet;
     }
 
     static TIntSet getKindBlackSet()
     {
         if (!kindBlackSetInitialized) {
             kindBlackSetInitialized = true;
-            Config.hideInNEIBlackSet.forEach(blackKind -> kindBlackSet.add(Resource.getKindOfName(blackKind)));
+            for (final String blackKind : Config.hideInNEIBlackSet) {
+                final int kind = Resource.getKindOfName(blackKind);
+                // getKindOfName возвращает 0 для несуществующего имени (опечатка, другой
+                // регистр) — раньше в набор попадал 0, и запись конфига молча не работала.
+                if (kind == 0) {
+                    if (UniDict.getLogger() != null)
+                        UniDict.getLogger().warn("UniDict: unknown kind \"" + blackKind + "\" in autoHideInNEIBlackList, ignoring it.");
+                    continue;
+                }
+                kindBlackSet.add(kind);
+            }
         }
         return kindBlackSet;
     }

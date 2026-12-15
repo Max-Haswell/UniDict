@@ -15,6 +15,7 @@ import net.minecraft.item.crafting.FurnaceRecipes;
 import wanion.unidict.Config;
 import wanion.unidict.MetaItem;
 import wanion.unidict.UniDict;
+import net.minecraftforge.oredict.OreDictionary;
 import wanion.unidict.common.Util;
 import wanion.unidict.resource.UniResourceContainer;
 
@@ -25,6 +26,19 @@ final class FurnaceIntegration extends AbstractIntegrationThread
 {
     private final TIntSet inputsToIgnore = MetaItem.getSet(Util.stringListToItemStackList(Config.furnaceInputsToIgnore));
     private final TIntSet outputsToIgnore = MetaItem.getSet(Util.stringListToItemStackList(Config.furnaceOutputsToIgnore));
+    // «#32767» = любой урон: точное сравнение хешей такие записи не находило.
+    private final TIntSet ignoredInputItemIds = wildcardItemIds(Util.stringListToItemStackList(Config.furnaceInputsToIgnore));
+    private final TIntSet ignoredOutputItemIds = wildcardItemIds(Util.stringListToItemStackList(Config.furnaceOutputsToIgnore));
+
+    /** id предметов, у которых в конфиге указан «любой урон» ({@code #32767}). */
+    private static TIntSet wildcardItemIds(@Nonnull final List<ItemStack> itemStacks)
+    {
+        final TIntSet ids = new TIntHashSet();
+        for (final ItemStack itemStack : itemStacks)
+            if (itemStack != null && itemStack.getItemDamage() == OreDictionary.WILDCARD_VALUE)
+                ids.add(MetaItem.get(itemStack) & 0xFFFF);
+        return ids;
+    }
 
     FurnaceIntegration()
     {
@@ -46,8 +60,11 @@ final class FurnaceIntegration extends AbstractIntegrationThread
      */
     private boolean isIgnored(@Nonnull final Map.Entry<ItemStack, ItemStack> furnaceRecipe)
     {
-        return !inputsToIgnore.isEmpty() && inputsToIgnore.contains(MetaItem.get(furnaceRecipe.getKey()))
-                || !outputsToIgnore.isEmpty() && outputsToIgnore.contains(MetaItem.get(furnaceRecipe.getValue()));
+        final ItemStack input = furnaceRecipe.getKey();
+        final ItemStack output = furnaceRecipe.getValue();
+        if (input != null && (inputsToIgnore.contains(MetaItem.get(input)) || ignoredInputItemIds.contains(MetaItem.get(input) & 0xFFFF)))
+            return true;
+        return output != null && (outputsToIgnore.contains(MetaItem.get(output)) || ignoredOutputItemIds.contains(MetaItem.get(output) & 0xFFFF));
     }
 
     @SuppressWarnings("unchecked")
