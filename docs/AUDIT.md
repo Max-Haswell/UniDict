@@ -253,6 +253,27 @@
 | 99 | `resource/UniResourceHandler.getNEIItemBlackSet` | То же для `autoHideInNEIItemBlackList`: `modid:item#32767` не совпадал ни с одним предметом, и предмет, который пользователь просил **не** прятать, всё равно исчезал из NEI | Добавлен набор id предметов для wildcard-записей; `UniResourceContainer.removeBadEntriesFromNEI` учитывает его вместе с точным хешем |
 | 100 | `resource/UniResourceHandler.getKindBlackSet` | `Resource.getKindOfName(...)` возвращает `0` для неизвестного имени (опечатка или другой регистр: `Ore` вместо `ore`), и `0` молча попадал в набор — запись `autoHideInNEIBlackList` не работала без единого сообщения | Неизвестные kind'ы пропускаются с предупреждением, в набор попадают только существующие |
 
+## Приоритет модов по умолчанию (`S:ownerOfEveryThing`, `S:ownerOfEvery<Kind>`)
+
+По просьбе пользователя (серверная сборка на 66 модов) значение по умолчанию заменено на:
+
+```
+minecraft
+IC2
+industrialupgrade
+ImmersiveEngineering
+NuclearCraft
+ThermalFoundation
+TConstruct
+Mekanism
+```
+
+* прежний набор (`ThermalFoundation`, `minecraft`, `IC2`, `TConstruct`, `Mekanism`, `Magneticraft`) остался только как «легаси»-метка;
+* при старте, если в конфиге пользователя всё ещё лежит **ровно этот прежний набор**, он подменяется на новый и сохраняется в файл (в лог пишется одна строка `UniDict: updated the default mod priority list ...`);
+* списки, изменённые вручную, не трогаются — миграция сравнивает значение целиком;
+* то же правило действует и для секций `S:ownerOfEvery<Kind>` (они создаются лениво, при первом обращении);
+* пустые строки и пробелы вокруг modId по-прежнему отбрасываются/обрезаются.
+
 ## Регрессии, найденные уже в релизах
 
 | № | Версия | Проблема | Как исправлено |

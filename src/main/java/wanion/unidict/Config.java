@@ -14,7 +14,9 @@ import gnu.trove.map.TObjectIntMap;
 import gnu.trove.map.hash.THashMap;
 import gnu.trove.map.hash.TObjectIntHashMap;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.common.config.Property;
 import org.apache.commons.lang3.text.WordUtils;
 import wanion.unidict.common.Reference;
 import wanion.unidict.resource.Resource;
@@ -73,6 +75,26 @@ public final class Config
     public static final boolean unifiedEntriesDump = config.getBoolean("unifiedEntriesDump", dump, false, "Enable this to keep track of all the unified entries.\nThe output file will be saved in \"config/UniDict/dump\" folder.\nOnce the file is generated, you must delete it to re-generate it.");
     // resource related stuff
     private static final String resources = "resources";
+
+    /**
+     * Порядок приоритета модов: чьи записи OreDict становятся «главными» при сортировке.
+     * Тот же список — значение по умолчанию для {@code S:ownerOfEveryThing} и
+     * {@code S:ownerOfEvery<Kind>}. Подобран под серверные сборки 1.7.10 с IC2/Industrial
+     * Upgrade, Immersive Engineering, NuclearCraft, TE/TF, Tinkers' Construct и Mekanism:
+     * ванильные записи идут первыми, дальше — основные металлургические моды.
+     */
+    private static final String[] DEFAULT_OWNER_OF_EVERY_THING = {
+            "minecraft", "IC2", "industrialupgrade", "ImmersiveEngineering",
+            "NuclearCraft", "ThermalFoundation", "TConstruct", "Mekanism"
+    };
+
+    /**
+     * Прежний список по умолчанию. Если в конфиге пользователя он так и остался
+     * нетронутым — подменяем на актуальный; изменённые вручную списки не трогаем.
+     */
+    private static final String[] LEGACY_OWNER_OF_EVERY_THING = {
+            "ThermalFoundation", "minecraft", "IC2", "TConstruct", "Mekanism", "Magneticraft"
+    };
     public static final boolean enableSpecificKindSort = config.getBoolean("enableSpecificKindSort", resources, false, "enabling this allow you to specify the \"owner\" of each kind.\nalso will make \"S:ownerOfEveryThing\" be ignored.");
     public static final boolean enableSpecificEntrySort = config.getBoolean("enableSpecificEntrySort", resources, false, "enabling this allows you to specify the \"owner\" of each entry (see config/UniDict/specificEntrySorting.json).\nit will make \"S:ownerOfEveryThing\" be ignored for such entries.");
     public static final TObjectIntMap<String> ownerOfEveryThing = new TUnmodifiableObjectIntMap<>((!enableSpecificKindSort) ? getOwnerOfEveryThingMap() : new TObjectIntHashMap<>());
@@ -179,6 +201,25 @@ public final class Config
             config.save();
     }
 
+    /**
+     * Читает список приоритетов из конфига. Если там всё ещё прежний набор по умолчанию,
+     * он заменяется на {@link #DEFAULT_OWNER_OF_EVERY_THING} (в файл попадёт при
+     * следующем сохранении). Пользовательские списки остаются как есть.
+     */
+    private static String[] ownerPriorityList(@Nonnull final String key, @Nonnull final String comment)
+    {
+        final String[] values = config.getStringList(key, resources, DEFAULT_OWNER_OF_EVERY_THING, comment);
+        final ConfigCategory category = config.hasCategory(resources) ? config.getCategory(resources) : null;
+        final Property property = category != null ? category.get(key) : null;
+        if (property != null && property.isList() && Arrays.equals(property.getStringList(), LEGACY_OWNER_OF_EVERY_THING)) {
+            property.setValues(DEFAULT_OWNER_OF_EVERY_THING);
+            if (UniDict.getLogger() != null)
+                UniDict.getLogger().info("UniDict: updated the default mod priority list \"" + key + "\" in " + config.getConfigFile().getName() + ".");
+            return Arrays.copyOf(DEFAULT_OWNER_OF_EVERY_THING, DEFAULT_OWNER_OF_EVERY_THING.length);
+        }
+        return values;
+    }
+
     public static TObjectIntMap<String> getOwnerOfEveryKindMap(int kind)
     {
         final String rawKindName = Resource.getNameOfKind(kind);
@@ -189,7 +230,7 @@ public final class Config
             return ownerOfEveryThing;
         }
         final String kindName = WordUtils.capitalize(rawKindName);
-        final String[] ownerOfEveryKind = config.getStringList("ownerOfEvery" + kindName, resources, new String[]{"ThermalFoundation", "minecraft", "IC2", "TConstruct", "Mekanism", "Magneticraft"}, "entries of kind \"" + kindName + "\" will be sorted according to the modID list below\nmust be the exact modID.\n");
+        final String[] ownerOfEveryKind = ownerPriorityList("ownerOfEvery" + kindName, "entries of kind \"" + kindName + "\" will be sorted according to the modID list below\nmust be the exact modID.\n");
         final TObjectIntMap<String> ownerOfEveryThingMap = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
         // Пробелы вокруг modId (обычное дело после ручной правки cfg) раньше ломали
         // приоритет молча: " IC2" не равен "IC2". Пустые строки пропускаются.
@@ -203,7 +244,7 @@ public final class Config
 
     private static TObjectIntMap<String> getOwnerOfEveryThingMap()
     {
-        final String[] ownerOfEveryThing = config.getStringList("ownerOfEveryThing", resources, new String[]{"ThermalFoundation", "minecraft", "IC2", "TConstruct", "Mekanism", "Magneticraft"}, "all the entries will be sorted according to the modID list below\nmust be the exact modID.\n");
+        final String[] ownerOfEveryThing = ownerPriorityList("ownerOfEveryThing", "all the entries will be sorted according to the modID list below\nmust be the exact modID.\n");
         final TObjectIntMap<String> ownerOfEveryThingMap = new TObjectIntHashMap<>(10, 1, Integer.MAX_VALUE);
         for (int i = 0; i < ownerOfEveryThing.length; i++) {
             final String modId = ownerOfEveryThing[i] == null ? "" : ownerOfEveryThing[i].trim();
