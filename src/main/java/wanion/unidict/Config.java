@@ -206,7 +206,7 @@ public final class Config
      * он заменяется на {@link #DEFAULT_OWNER_OF_EVERY_THING} (в файл попадёт при
      * следующем сохранении). Пользовательские списки остаются как есть.
      */
-    private static String[] ownerPriorityList(@Nonnull final String key, @Nonnull final String comment)
+    private static String[] ownerPriorityList(final String key, final String comment)
     {
         final String[] values = config.getStringList(key, resources, DEFAULT_OWNER_OF_EVERY_THING, comment);
         final ConfigCategory category = config.hasCategory(resources) ? config.getCategory(resources) : null;
