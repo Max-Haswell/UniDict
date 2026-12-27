@@ -101,6 +101,13 @@ public final class Config
     public static final Set<String> metalsToUnify = Collections.unmodifiableSet(trimmedSet(config.getStringList("metalsToUnify", resources, new String[]{"Iron", "Gold", "Copper", "Tin", "Silver", "Lead", "Nickel", "Platinum", "Aluminum", "Aluminium", "Ardite", "Cobalt", "Osmium", "Mithril", "Zinc", "Invar", "Steel", "Bronze", "Electrum", "Brass"}, "list of things to do unifying things.\n")));
     public static final Set<String> childrenOfMetals = Collections.unmodifiableSet(trimmedSet(config.getStringList("childrenOfMetals", resources, new String[]{"ore", "dustTiny", "chunk", "dust", "nugget", "ingot", "block", "plate", "gear"}, "what kind of child do you want to make a standard?\n")));
     public static final List<String> resourceBlackList = Arrays.asList(config.getStringList("resourceBlackList", resources, new String[]{"Aluminium"}, "resources to be black-listed.\nthis exists to avoid duplicates.\nthis affect the API."));
+    /**
+     * Виды, для которых добавляются «конвертационные» рецепты 1:1: любой не-главный
+     * вариант (например, слиток Thermal Foundation) можно переплавить/перекрафтить в
+     * главный (слиток IC2/Industrial Upgrade). Нужно тем, у кого в мире и в сундуках
+     * остались предметы от прежнего главного мода.
+     */
+    public static final List<String> legacyConversionKinds = Arrays.asList(config.getStringList("legacyConversionKinds", resources, new String[]{"ingot", "dust", "nugget", "gem", "plate"}, "Kinds for which 1:1 conversion recipes to the unified entry are added.\nEmpty list disables them."));
     public static final List<String> recipeToIgnoreList = Arrays.asList(config.getStringList("recipeToIgnoreList", resources, new String[]{}, "Outputs of recipes that Crafting Integration should not touch.\nFormat: modid:item#meta"));
     public static final List<String> furnaceInputsToIgnore = Arrays.asList(config.getStringList("furnaceInputsToIgnore", resources, new String[]{}, "Inputs (modid:item#meta) that Furnace Integration must not touch."));
     public static final List<String> furnaceOutputsToIgnore = Arrays.asList(config.getStringList("furnaceOutputsToIgnore", resources, new String[]{}, "Outputs (modid:item#meta) that Furnace Integration must not touch."));
@@ -153,6 +160,12 @@ public final class Config
 
     public static final boolean chestIntegration = config.getBoolean("chestIntegration", vanillaIntegrations, true, "Chest Integration? (\"dungeon chest, nether fortress chests, etc...\").");
     public static final boolean craftingIntegration = config.getBoolean("craftingIntegration", vanillaIntegrations, true, "Crafting Integration");
+    /**
+     * 1:1 рецепты из не-главных вариантов записи в главный (см. {@link #legacyConversionKinds}).
+     * Полезно после смены {@code S:ownerOfEveryThing}: предметы, оставшиеся от прежнего
+     * главного мода, продолжают быть пригодными для крафтов и переработки.
+     */
+    public static final boolean legacyConversionRecipes = config.getBoolean("legacyConversionRecipes", vanillaIntegrations, true, "Add 1:1 crafting recipes from non-main entries to the unified entry (keeps items from a previous main mod usable after changing the mod priority).");
     public static final boolean furnaceIntegration = config.getBoolean("furnaceIntegration", vanillaIntegrations, true, "Furnace Integration");
 
     static void init()

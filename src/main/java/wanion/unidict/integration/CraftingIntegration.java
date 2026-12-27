@@ -14,12 +14,11 @@ import cpw.mods.fml.common.registry.GameData;
 import gnu.trove.set.TIntSet;
 import gnu.trove.set.hash.TIntHashSet;
 import gnu.trove.map.TIntObjectMap;
-import gnu.trove.map.TIntObjectMap;
 import gnu.trove.map.hash.THashMap;
-import gnu.trove.map.hash.TIntObjectHashMap;
 import gnu.trove.map.hash.TIntObjectHashMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.ShapelessOreRecipe;
 import wanion.unidict.Config;
 import wanion.unidict.MetaItem;
 import wanion.unidict.UniDict;
@@ -30,6 +29,7 @@ import wanion.unidict.recipe.ForgeRecipeResearcher;
 import wanion.unidict.recipe.IC2RecipeResearcher;
 import wanion.unidict.recipe.IRecipeResearcher;
 import wanion.unidict.recipe.VanillaRecipeResearcher;
+import wanion.unidict.resource.Resource;
 import wanion.unidict.resource.UniResourceContainer;
 
 import javax.annotation.Nonnull;
@@ -126,10 +126,69 @@ public final class CraftingIntegration extends AbstractIntegrationThread
 		try {
 			removeRecipesToRemove();
 			doTheResearch();
+			addLegacyConversionRecipes();
 		} catch (Exception e) {
 			UniDict.getLogger().error(threadName + e, e);
 		}
 		return threadName + "Why so many recipes? I had to deal with a lot of recipes.";
+	}
+
+	/**
+	 * Добавляет парные рецепты 1:1: любой не-главный вариант записи (например, слиток
+	 * Thermal Foundation) превращается в главный (слиток IC2/Industrial Upgrade).
+	 *
+	 * <p>Зачем: после смены {@code S:ownerOfEveryThing} главным становится предмет другого
+	 * мода, и все рецепты пересобираются под него. Предметы, которые уже лежат в мире и в
+	 * сундуках (их не переделать), после этого перестают приниматься в крафтах и часто не
+	 * имеют своих рецептов переработки — «перемолоть в пыль» уже невозможно, потому что
+	 * рецепт дробилки переписан на новый слиток. Конвертация 1:1 (вход = 1 шт., выход =
+	 * 1 шт.) возвращает такие предметы в оборот и не даёт ни прибыли, ни потерь.</p>
+	 *
+	 * <p>Виды перечислены в {@code S:legacyConversionKinds}; входной стек берётся из
+	 * снимка OreDict ({@code idToStackUn}), поэтому работает и при {@code keepOneEntry},
+	 * когда «лишние» варианты уже удалены из Ore Dictionary.</p>
+	 */
+	private void addLegacyConversionRecipes()
+	{
+		if (!Config.legacyConversionRecipes || Config.legacyConversionKinds.isEmpty())
+			return;
+		int added = 0;
+		for (final String configuredKind : Config.legacyConversionKinds) {
+			if (configuredKind == null)
+				continue;
+			final String kindName = configuredKind.trim();
+			if (kindName.isEmpty())
+				continue;
+			final int kind = Resource.getKindOfName(kindName);
+			if (kind == 0) {
+				UniDict.getLogger().warn(threadName + "unknown kind \"" + kindName + "\" in legacyConversionKinds, skipping.");
+				continue;
+			}
+			for (final Resource resource : resourceHandler.getResources(kind)) {
+				final UniResourceContainer container = resource.getChild(kind);
+				if (container == null)
+					continue;
+				final ItemStack mainEntry = container.getMainEntry();
+				if (mainEntry == null || mainEntry.getItem() == null)
+					continue;
+				final int mainKey = MetaItem.get(mainEntry);
+				for (final ItemStack entry : container.getEntries()) {
+					if (entry == null || entry.getItem() == null)
+						continue;
+					final int entryKey = MetaItem.get(entry);
+					if (entryKey == 0 || entryKey == mainKey)
+						continue;
+					final ItemStack input = entry.copy();
+					input.stackSize = 1;
+					final ItemStack output = mainEntry.copy();
+					output.stackSize = 1;
+					recipes.add(new ShapelessOreRecipe(output, input));
+					added++;
+				}
+			}
+		}
+		if (added > 0)
+			UniDict.getLogger().info(threadName + "Added " + added + " legacy conversion recipes (1:1 to the unified entry).");
 	}
 
 	private void doTheResearch()
