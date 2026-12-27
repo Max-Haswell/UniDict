@@ -18,7 +18,7 @@ import gnu.trove.map.hash.THashMap;
 import gnu.trove.map.hash.TIntObjectHashMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.item.crafting.ShapelessOreRecipe;
+import net.minecraftforge.oredict.ShapelessOreRecipe;
 import wanion.unidict.Config;
 import wanion.unidict.MetaItem;
 import wanion.unidict.UniDict;
